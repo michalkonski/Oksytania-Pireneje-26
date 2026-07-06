@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interaktywny Planer Podróży - Pireneje i Wybrzeże</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Custom Scrollbar for Sidebar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    
+    /* Elegant leaflet popups */
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e2e8f0;
+      padding: 4px;
+    }
+    .leaflet-popup-tip {
+      background: white;
+    }
+
+    /* Animated dashed route line */
+    .leaflet-interactive {
+      stroke-dasharray: 8, 12;
+      animation: dash 30s linear infinite;
+    }
+    @keyframes dash {
+      to {
+        stroke-dashoffset: -1000;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden">
+
+  <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[9999] bg-slate-900 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center space-x-3 transition-all duration-300 opacity-0 translate-y-[-20px] pointer-events-none">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+    <span id="toast-message" class="text-sm font-medium">Sukces! Zapisano zmiany.</span>
+  </div>
+
+  <div id="error-banner" class="hidden bg-rose-600 text-white text-center py-2 px-4 text-xs font-bold z-[99999] shadow-md">
+    <span>Podgląd uruchomiony w trybie awaryjnym (Brak zapisu zmian na stałe). Pomiń ten błąd jeśli testujesz mapę.</span>
+  </div>
+
+  <header class="bg-slate-900 text-white px-6 py-4 flex flex-col md:flex-row justify-between items-center shrink-0 border-b border-slate-800 shadow-md">
+    <div class="flex items-center space-x-3 mb-3 md:mb-0">
+      <div class="bg-gradient-to-tr from-indigo-500 to-sky-400 p-2 rounded-xl shadow-inner">
+        <i class="fa-solid fa-map-location-dot text-2xl text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Planer Podróży</h1>
+        <p class="text-xs text-slate-400">Pireneje Wschodnie, Oksytania i Katalonia</p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-6 text-sm">
+      <div class="text-center md:text-right">
+        <span class="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Wszystkie miejsca</span>
+        <span id="stat-total" class="font-bold text-lg text-white">0</span>
+      </div>
+      <div class="h-8 w-[1px] bg-slate-700"></div>
+      <div class="text-center md:text-right">
+        <span class="text-slate-400 block text-[10px] uppercase font-semibold tracking-wider">Odwiedzone</span>
+        <span id="stat-visited" class="font-bold text-lg text-emerald-400">0 / 0</span>
+      </div>
+      <div class="h-8 w-[1px] bg-slate-700"></div>
+      <button onclick="toggleAddModal()" class="bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 transition px-4 py-2 rounded-lg font-medium text-xs flex items-center space-x-2 shadow-lg">
+        <i class="fa-solid fa-plus"></i>
+        <span>Dodaj miejsce</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col md:flex-row min-h-0 relative">
+    
+    <section id="sidebar" class="w-full md:w-96 bg-white border-r border-slate-200 flex flex-col h-1/2 md:h-full shrink-0 z-[1000] shadow-sm">
+      
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 space-y-4">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj miejsca z listy..." class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm">
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Plan dnia / Harmonogram</label>
+          <select id="filter-day" onchange="filterPoints()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">📅 Wszystkie dni & pomysły</option>
+            <option value="pomysl">💡 Tylko luźne pomysły (nieprzypisane)</option>
+            <option value="1">1️⃣ Dzień 1</option>
+            <option value="2">2️⃣ Dzień 2</option>
+            <option value="3">3️⃣ Dzień 3</option>
+            <option value="4">4️⃣ Dzień 4</option>
+            <option value="5">5️⃣ Dzień 5</option>
+            <option value="6">6️⃣ Dzień 6 / Później</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5 bg-indigo-50/50 p-3 rounded-2xl border border-indigo-100/40">
+          <div class="flex justify-between items-center text-xs font-bold text-slate-700">
+            <span class="uppercase tracking-wider">Maks. dojazd autem</span>
+            <span id="time-slider-value" class="text-indigo-600 bg-white px-2 py-0.5 rounded border border-indigo-100">Dowolny</span>
+          </div>
+          <input type="range" id="time-slider" min="15" max="180" step="15" value="180" oninput="updateTimeSlider(this.value)" class="w-full accent-indigo-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+          <div class="flex justify-between text-[10px] text-slate-400 font-semibold px-0.5">
+            <span>15 min</span>
+            <span>1h</span>
+            <span>2h</span>
+            <span>Bez limitu</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span>Kategorie</span>
+            <button onclick="clearCategoryFilter()" class="text-indigo-600 hover:underline">Wyczyść</button>
+          </div>
+          
+          <div class="flex flex-wrap gap-1.5 max-h-[110px] overflow-y-auto pr-1">
+            <button onclick="filterByCategory('PLAŻA', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-medium hover:bg-amber-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Plaża</span>
+            </button>
+            <button onclick="filterByCategory('GÓRY', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-[11px] font-medium hover:bg-emerald-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Góry</span>
+            </button>
+            <button onclick="filterByCategory('MIASTO', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-[11px] font-medium hover:bg-indigo-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span><span>Miasta</span>
+            </button>
+            <button onclick="filterByCategory('ZAMEK', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-[11px] font-medium hover:bg-rose-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>Zamki/Fort</span>
+            </button>
+            <button onclick="filterByCategory('JEZIORO', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 text-[11px] font-medium hover:bg-sky-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span><span>Jezioro</span>
+            </button>
+            <button onclick="filterByCategory('NATURA', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-green-200 bg-green-50 text-green-800 text-[11px] font-medium hover:bg-green-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span><span>Natura</span>
+            </button>
+            <button onclick="filterByCategory('APARTAMENT', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-800 text-[11px] font-medium hover:bg-red-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span><span>Noclegi</span>
+            </button>
+            <button onclick="filterByCategory('RESTAURACJA', this)" class="cat-btn px-2.5 py-1 rounded-lg border border-orange-200 bg-orange-50 text-orange-800 text-[11px] font-medium hover:bg-orange-100 transition flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span><span>Restauracje</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 bg-slate-100 border-b border-slate-200 flex justify-between items-center text-xs font-semibold text-slate-500">
+        <span id="list-count">Miejsca (0)</span>
+        <div class="flex space-x-2">
+          <button onclick="exportData()" title="Eksportuj zmiany" class="hover:text-indigo-600 transition"><i class="fa-solid fa-download"></i> Eksport</button>
+          <span class="text-slate-300">|</span>
+          <button onclick="resetToDefaults()" title="Resetuj do oryginału" class="hover:text-red-600 transition"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+        </div>
+      </div>
+
+      <div id="places-list" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+        </div>
+    </section>
+
+    <section class="flex-1 h-1/2 md:h-full relative">
+      <div id="map" class="w-full h-full z-10"></div>
+
+      <div id="map-instructions" class="hidden absolute top-4 right-4 z-[1000] bg-slate-900/90 backdrop-blur text-white text-xs px-4 py-2.5 rounded-xl shadow-lg pointer-events-none transition-opacity duration-300 flex items-center space-x-2">
+        <span class="animate-ping w-2 h-2 rounded-full bg-rose-500 inline-block mr-1"></span>
+        <span>Kliknij w dowolnym miejscu na mapie, aby wyznaczyć nowy punkt!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="detail-drawer" class="fixed right-0 top-0 h-full w-full md:w-[450px] bg-white shadow-2xl border-l border-slate-200 z-[9999] transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-900 text-white shrink-0">
+      <div class="flex items-center space-x-2">
+        <span id="drawer-tag" class="text-[10px] font-bold px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 uppercase">Kategoria</span>
+        <span id="drawer-day-badge" class="text-[10px] font-bold px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase">Dzień 1</span>
+      </div>
+      <button onclick="closeDrawer()" class="text-slate-400 hover:text-white transition bg-slate-800 p-1.5 rounded-lg">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-6 space-y-6">
+      <div>
+        <h2 id="drawer-title" class="text-2xl font-extrabold text-slate-900 tracking-tight leading-tight">Nazwa Miejsca</h2>
+        <div class="flex items-center space-x-2 mt-2">
+          <span id="drawer-coords" class="text-xs text-slate-500 font-mono"><i class="fa-solid fa-location-dot mr-1"></i>0.000, 0.000</span>
+        </div>
+      </div>
+
+      <div class="bg-amber-50/50 border border-amber-100 p-4 rounded-2xl space-y-2">
+        <label class="block text-xs font-black uppercase tracking-wider text-amber-800"><i class="fa-solid fa-calendar-day"></i> Harmonogram podróży</label>
+        <p class="text-xs text-slate-500">Przypisz to miejsce do konkretnego dnia swojego wyjazdu:</p>
+        <select id="drawer-day-select" onchange="updatePlaceDay()" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none">
+          <option value="pomysl">💡 Luźny pomysł / Do rozważenia</option>
+          <option value="1">1️⃣ Dzień 1</option>
+          <option value="2">2️⃣ Dzień 2</option>
+          <option value="3">3️⃣ Dzień 3</option>
+          <option value="4">4️⃣ Dzień 4</option>
+          <option value="5">5️⃣ Dzień 5</option>
+          <option value="6">6️⃣ Dzień 6 / Rezerwowy</option>
+        </select>
+      </div>
+
+      <div id="drawer-routing-container" class="bg-gradient-to-br from-indigo-50 to-slate-50 p-4 rounded-2xl border border-indigo-100/50 space-y-3">
+        <div class="flex justify-between items-center text-xs font-bold text-indigo-950 uppercase tracking-wider">
+          <span>Dojazd z Mas Picagnol i Trasa Piesza</span>
+          <i class="fa-solid fa-route text-indigo-500"></i>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex flex-col items-center text-center">
+            <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-1">
+              <i class="fa-solid fa-car text-sm"></i>
+            </div>
+            <span class="text-[10px] text-slate-400 uppercase font-semibold">Samochodem</span>
+            <span id="drawer-route-car-time" class="text-sm font-black text-slate-900 mt-0.5">-- min</span>
+            <span id="drawer-route-car-dist" class="text-[11px] text-slate-500 font-medium">-- km</span>
+          </div>
+
+          <div id="drawer-route-walk-card" class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex flex-col items-center text-center">
+            <div class="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mb-1">
+              <i class="fa-solid fa-person-walking text-sm"></i>
+            </div>
+            <span class="text-[10px] text-slate-400 uppercase font-semibold">Trasa Piesza</span>
+            <span id="drawer-route-walk-time" class="text-sm font-black text-slate-900 mt-0.5">-- min</span>
+            <span id="drawer-route-walk-dist" class="text-[11px] text-slate-500 font-medium">-- km</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <a id="drawer-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 px-4 rounded-xl text-sm transition shadow-lg shadow-emerald-600/20">
+          <i class="fa-solid fa-map-pin"></i>
+          <span>Otwórz Mapę</span>
+        </a>
+        <button id="drawer-share-btn" onclick="copyShareLink()" class="flex items-center justify-center space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-3 px-4 rounded-xl text-sm transition">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span>Kopiuj Link</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div id="drawer-visited-icon" class="bg-slate-200 p-2.5 rounded-xl text-slate-500">
+            <i class="fa-solid fa-check-double text-base"></i>
+          </div>
+          <div>
+            <span class="block text-sm font-bold text-slate-800">Status Odwiedzin</span>
+            <span class="block text-xs text-slate-500">Zaznacz, jeśli miejsce zostało zaliczone</span>
+          </div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="drawer-visited-checkbox" onchange="toggleVisitedState()" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+        </label>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-sm font-bold text-slate-800">Moje Notatki / Komentarz</label>
+        <textarea id="drawer-note-input" rows="5" placeholder="Dodaj swój komentarz, informacje o parkingach, ceny biletów lub pomysły na zwiedzanie..." class="w-full p-4 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm"></textarea>
+      </div>
+    </div>
+
+    <div class="p-6 border-t border-slate-100 bg-slate-50 shrink-0 flex space-x-3">
+      <button onclick="saveDrawerChanges()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-lg shadow-indigo-600/20 text-center">
+        Zapisz notatki
+      </button>
+      <button id="drawer-delete-btn" onclick="deletePlace()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold p-3 rounded-xl text-sm transition border border-rose-200" title="Usuń to miejsce">
+        <i class="fa-solid fa-trash-can"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="add-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[99999] hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden transform scale-95 transition-transform duration-300">
+      <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+        <div class="flex items-center space-x-2">
+          <i class="fa-solid fa-map-pin text-rose-500 text-lg"></i>
+          <h3 class="font-bold text-base">Dodaj własną lokalizację</h3>
+        </div>
+        <button onclick="toggleAddModal()" class="text-slate-400 hover:text-white transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="add-place-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Nazwa Miejsca *</label>
+          <input type="text" id="new-title" required placeholder="np. Piękny Punkt Widokowy" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Szerokość (Lat) *</label>
+            <input type="number" step="any" id="new-lat" required placeholder="42.5000" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Długość (Lng) *</label>
+            <input type="number" step="any" id="new-lng" required placeholder="3.0000" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-500 flex justify-between items-center">
+          <span>Możesz też wskazać kliknięciem na mapie.</span>
+          <button type="button" onclick="activateMapPicker()" class="text-indigo-600 font-bold hover:underline">Wskaż na mapie</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Kategoria / Tag</label>
+          <select id="new-tag" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+            <option value="GÓRY">Góry (Zielony)</option>
+            <option value="PLAŻA">Plaża (Żółty)</option>
+            <option value="MIASTO">MIASTO / MIASTECZKO (Niebieski)</option>
+            <option value="ZAMEK">Zamki / Fortece (Czerwony/Bordowy)</option>
+            <option value="JEZIORO">Jezioro (Morski)</option>
+            <option value="NATURA">Natura / Park (Jasnozielony)</option>
+            <option value="GROTA">Grota / Jaskinia (Szary)</option>
+            <option value="APARTAMENT">Nocleg / Apartament (Czerwony)</option>
+            <option value="RESTAURACJA">Restauracja (Pomarańczowy)</option>
+            <option value="ATRAKCJA" selected>Ogólna Atrakcja (Fioletowy)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Link Google Maps</label>
+          <input type="url" id="new-url" placeholder="https://maps.app.goo.gl/..." class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Notatka</label>
+          <textarea id="new-note" rows="2" placeholder="Opcjonalny opis miejsca..." class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex space-x-3">
+          <button type="button" onclick="toggleAddModal()" class="flex-1 py-3 px-4 border border-slate-200 rounded-xl text-sm font-semibold hover:bg-slate-50 transition text-slate-700 text-center">
+            Anuluj
+          </button>
+          <button type="submit" class="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition shadow-lg shadow-indigo-600/20 text-center">
+            Dodaj miejsce
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // STARTOWE PUNKTY MAPY (Wszystkie atrakcje mają parametr "day" ustawiony jako "pomysl")
+    const defaultPoints = [
+      {
+        "id": "madeloc-tower",
+        "title": "Madeloc Tower (Tour de Madeloc)",
+        "url": "https://maps.app.goo.gl/R7e8VTqha7U1Qsvq8",
+        "tag": "GÓRY",
+        "lat": 42.4802,
+        "lng": 3.0739,
+        "note": "Wieża wartownicza z XIII wieku oferująca spektakularny widok 360 stopni na morze i Pireneje.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "50",
+        "realTime": "60"
+      },
+      {
+        "id": "pont-de-prada",
+        "title": "Pont de Prada de Conflent",
+        "url": "https://maps.app.goo.gl/J3K6jBQ5GzCzXxaN7",
+        "tag": "ATRAKCJA",
+        "lat": 42.622,
+        "lng": 2.426,
+        "note": "Most i malowniczy widok na rzekę Têt w historycznej miejscowości Prades.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "60",
+        "realTime": "90"
+      },
+      {
+        "id": "salses-le-chateau",
+        "title": "Salses-le-Château",
+        "url": "https://maps.app.goo.gl/3gxJc9KPsVSpL98HA",
+        "tag": "ZAMEK",
+        "lat": 42.8398,
+        "lng": 2.9184,
+        "note": "Wspaniała, monumentalna hiszpańska twierdza militarna na pograniczu z przełomu XV i XVI wieku.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "44",
+        "realTime": "50"
+      },
+      {
+        "id": "saint-paul-de-fenouillet",
+        "title": "Saint-Paul-de-Fenouillet",
+        "url": "https://maps.app.goo.gl/TDKEA89eZANuEGTw7",
+        "tag": "MIASTO",
+        "lat": 42.8087,
+        "lng": 2.4836,
+        "note": "Miasteczko u bram wspaniałego wąwozu Galamus. Doskonałe na rafting i górskie piesze trasy.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "60",
+        "realTime": "80"
+      },
+      {
+        "id": "grottes-des-canalettes",
+        "title": "Grottes des Canalettes",
+        "url": "https://maps.app.goo.gl/PXZtAYFktNAmpJ7U8",
+        "tag": "GROTA",
+        "lat": 42.5818,
+        "lng": 2.3621,
+        "note": "Niezwykłe jaskinie krasowe (Gorges de Villefranche) ze wspaniałymi formami stalaktytów i pokazem świetlno-muzycznym.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "65",
+        "realTime": "90"
+      },
+      {
+        "id": "sentier-du-littoral",
+        "title": "Sentier du Littoral Banyuls-Cerbère",
+        "url": "https://maps.app.goo.gl/U3dotACuqHP9uFc37",
+        "tag": "PLAŻA",
+        "lat": 42.4647,
+        "lng": 3.1432,
+        "note": "Ścieżka brzegowa z zapierającymi dech zatokami, klifami i czystym morzem.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "55",
+        "realTime": "70"
+      },
+      {
+        "id": "cap-bear",
+        "title": "Cap Béar",
+        "url": "https://maps.app.goo.gl/VnRZGP1Wqhqaxh8m9",
+        "tag": "PLAŻA",
+        "lat": 42.5164,
+        "lng": 3.1352,
+        "note": "Latarnia morska oraz spektakularny przylądek z dzikimi plażami.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "50",
+        "realTime": "60"
+      },
+      {
+        "id": "caranca",
+        "title": "Carança (Gorges de la Carança)",
+        "url": "https://maps.app.goo.gl/PmcfRrHPw5w9W9hT9",
+        "tag": "GÓRY",
+        "lat": 42.5147,
+        "lng": 2.2222,
+        "note": "Jedna z najbardziej ekscytujących tras wąwozowych we Francji – wiszące mosty i ścieżki wykute w skale.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "80",
+        "realTime": "110"
+      },
+      {
+        "id": "canet-en-roussillon",
+        "title": "Canet-en-Roussillon",
+        "url": "https://maps.app.goo.gl/5HjZLibUYChzQi5n8",
+        "tag": "MIASTO",
+        "lat": 42.7011,
+        "lng": 3.0281,
+        "note": "Duże kąpielisko nadmorskie z piaszczystą plażą, portem jachtowym i jeziorem lagunowym.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "40",
+        "realTime": "50"
+      },
+      {
+        "id": "fort-lagarde",
+        "title": "Fort Lagarde",
+        "url": "https://maps.app.goo.gl/Ahg8imxTYHwvsrXK9",
+        "tag": "ZAMEK",
+        "lat": 42.4047,
+        "lng": 2.5028,
+        "note": "XVII-wieczna cytadela zaprojektowana przez Vaubana w celu obrony granicy hiszpańskiej.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "45",
+        "realTime": "60"
+      },
+      {
+        "id": "castelnou",
+        "title": "Castelnou",
+        "url": "https://maps.app.goo.gl/uhAFZNCxVhNqVEuh6",
+        "tag": "MIASTO",
+        "lat": 42.6214,
+        "lng": 2.7025,
+        "note": "Oficjalnie jedno z najpiękniejszych średniowiecznych miasteczek we Francji z dominującym zamkiem.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "24",
+        "realTime": "40"
+      },
+      {
+        "id": "paulilles",
+        "title": "Paulilles",
+        "url": "https://maps.app.goo.gl/NXBqX8HYSFWP1k529",
+        "tag": "PLAŻA",
+        "lat": 42.5028,
+        "lng": 3.1206,
+        "note": "Cudowna zielona zatoka, dawna fabryka dynamitu przekształcona w park rekreacyjny i chronioną plażę.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "50",
+        "realTime": "55"
+      },
+      {
+        "id": "lac-des-bouillouses",
+        "title": "Lac des Bouillouses",
+        "url": "https://maps.app.goo.gl/RoVQM8Fv1mUkA8Yw7",
+        "tag": "JEZIORO",
+        "lat": 42.5694,
+        "lng": 2.0119,
+        "note": "Malownicze górskie jezioro zaporowe u stóp masywu Carlit. Raj dla wędrowców.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "108",
+        "realTime": "150"
+      },
+      {
+        "id": "vallter-2000",
+        "title": "Vallter 2000",
+        "url": "https://maps.app.goo.gl/v9QUbWNCLH6RhDJP6",
+        "tag": "GÓRY",
+        "lat": 42.4214,
+        "lng": 2.2619,
+        "note": "Ośrodek narciarski i doskonała letnia baza do trekkingu w katalońskich Pirenejach.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "98",
+        "realTime": "130"
+      },
+      {
+        "id": "nuria-lake",
+        "title": "Nuria Lake (Vall de Núria)",
+        "url": "https://maps.app.goo.gl/swWhTEZBGXLLpp127",
+        "tag": "JEZIORO",
+        "lat": 42.3975,
+        "lng": 2.1539,
+        "note": "Sanktuarium oraz piękne jezioro w urokliwej, wysokogórskiej dolinie dostępnej tylko koleją zębatą.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "130",
+        "realTime": "180"
+      },
+      {
+        "id": "casteil",
+        "title": "Casteil",
+        "url": "https://maps.app.goo.gl/dhSWZPGDesV6K9SN6",
+        "tag": "GÓRY",
+        "lat": 42.5311,
+        "lng": 2.3942,
+        "note": "Mała górska wieś będąca punktem startowym do legendarnego opactwa Saint-Martin du Canigou.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "72",
+        "realTime": "100"
+      },
+      {
+        "id": "ceret",
+        "title": "Céret",
+        "url": "https://maps.app.goo.gl/zwFJwrZHQ7qG6oiG7",
+        "tag": "MIASTO",
+        "lat": 42.4844,
+        "lng": 2.7511,
+        "note": "Miasteczko sztuki i czereśni. Przełom XX wieku spędzili tu Picasso, Braque i Chagall.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "14",
+        "realTime": "25"
+      },
+      {
+        "id": "prades",
+        "title": "Prades",
+        "url": "https://maps.app.goo.gl/f8LXwHsSWx7VxPhs7",
+        "tag": "MIASTO",
+        "lat": 42.6179,
+        "lng": 2.4239,
+        "note": "Klimatyczne miasto u stóp legendarnej góry Canigou, znane ze swoich targów i festiwalu muzycznego.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "60",
+        "realTime": "90"
+      },
+      {
+        "id": "perpignan",
+        "title": "Perpignan",
+        "url": "https://maps.app.goo.gl/X5EBUsvpMGabTsRh6",
+        "tag": "MIASTO",
+        "lat": 42.6986,
+        "lng": 2.8956,
+        "note": "Stolica Katalonii Północnej. Warte zobaczenia: Pałac Królów Majorki oraz rzeka przecinająca stare miasto.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "30",
+        "realTime": "40"
+      },
+      {
+        "id": "tuluza",
+        "title": "Tuluza (Toulouse)",
+        "url": "https://maps.app.goo.gl/gZQGGzb4qT2P24jq8",
+        "tag": "MIASTO",
+        "lat": 43.6047,
+        "lng": 1.4442,
+        "note": "Rozległa i dynamiczna metropolia nad Garonną, nazywana 'Różowym Miastem' z racji koloru cegły kamienic.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "250",
+        "realTime": "160"
+      },
+      {
+        "id": "carcassonne",
+        "title": "Carcassonne",
+        "url": "https://maps.app.goo.gl/w7cv2wv65dgpibbn6",
+        "tag": "ZAMEK",
+        "lat": 43.2122,
+        "lng": 2.3536,
+        "note": "Największy w Europie w pełni ufortyfikowany zespół średniowieczny, wpisany na listę UNESCO.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "150",
+        "realTime": "100"
+      },
+      {
+        "id": "park-regionalny-narbonnaise",
+        "title": "Park Regionalny Narbonnaise en Méditerranée",
+        "url": "https://maps.app.goo.gl/ZQ8GyyyyyXrpA1UM8",
+        "tag": "NATURA",
+        "lat": 43.1444,
+        "lng": 3.0189,
+        "note": "Dziki park krajobrazowy lagun, wydm, mokradeł, winnic i klifów wapiennych.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "100",
+        "realTime": "80"
+      },
+      {
+        "id": "plage-vieille-nouvelle",
+        "title": "Plage de la Vieille Nouvelle",
+        "url": "https://maps.app.goo.gl/Y6DoAVHRWMyVG3Am8",
+        "tag": "PLAŻA",
+        "lat": 43.0289,
+        "lng": 3.0694,
+        "note": "Ogromna, dzika, niezagospodarowana piaszczysta plaża – raj dla kitesurferów i miłośników spokoju.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "88",
+        "realTime": "80"
+      },
+      {
+        "id": "la-franqui",
+        "title": "La Franqui",
+        "url": "https://maps.app.goo.gl/9VQcUkffzYzbESr29",
+        "tag": "PLAŻA",
+        "lat": 42.9283,
+        "lng": 3.0378,
+        "note": "Jedno z najstarszych uzdrowisk morskich regionu ze spektakularną plażą u stóp białych klifów Leucate.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "76",
+        "realTime": "60"
+      },
+      {
+        "id": "collioure",
+        "title": "Collioure",
+        "url": "https://maps.app.goo.gl/cSkapNkXtyYomrsh8",
+        "tag": "MIASTO",
+        "lat": 42.5253,
+        "lng": 3.0825,
+        "note": "Perła Wybrzeża Vermilion. Malownicze miasteczko z zamkiem nad samą wodą i słynnym kościołem z dzwonnicą latarni morskiej.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "42",
+        "realTime": "50"
+      },
+      {
+        "id": "torre-de-la-macana",
+        "title": "Table d'orientation Torre de la Macana",
+        "url": "https://maps.app.goo.gl/JviMrcNJmjHKBVtp7",
+        "tag": "GÓRY",
+        "lat": 42.4811,
+        "lng": 3.0264,
+        "note": "Punkt widokowy przy wieży Massane (Torre de la Maçana) z widokiem na całe Wybrzeże i równinę Roussillon.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "45",
+        "realTime": "60"
+      },
+      {
+        "id": "les-orgues",
+        "title": "Les Orgues d'Ille-sur-Têt",
+        "url": "https://maps.app.goo.gl/J1439EzAYx4voLy87",
+        "tag": "NATURA",
+        "lat": 42.6711,
+        "lng": 2.6253,
+        "note": "Unikalny krajobraz 'organów' piaskowych – niesamowite rzeźby skalne stworzone przez erozję wiatru i wody.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "52",
+        "realTime": "90"
+      },
+      {
+        "id": "user-1783084242635",
+        "title": "Castell de Selvanera",
+        "url": "https://maps.app.goo.gl/Suypr4QHVnetzuA27",
+        "tag": "ZAMEK",
+        "lat": 42.56292149499625,
+        "lng": 2.7132728291855805,
+        "note": "Urokliwy hiszpański punkt historyczny.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "3",
+        "realTime": "8",
+        "realWalkDist": "3.5",
+        "realWalkTime": "45"
+      },
+      {
+        "id": "user-1783084317228",
+        "title": "Chapelle Vallpuig du Mas Costa",
+        "url": "https://maps.app.goo.gl/kkK7w67UwNb9RbWP8",
+        "tag": "NATURA",
+        "lat": 42.56659312718821,
+        "lng": 2.7167258737167534,
+        "note": "Średniowieczna kaplica ukryta w zieleni.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "4",
+        "realTime": "11",
+        "realWalkDist": "4",
+        "realWalkTime": "55"
+      },
+      {
+        "id": "user-1783084383284",
+        "title": "Saint Jean Pla de Corts",
+        "url": "https://maps.app.goo.gl/icve3g2JjETfKw4f8",
+        "tag": "JEZIORO",
+        "lat": 42.51511174776528,
+        "lng": 2.8164359460362594,
+        "note": "Akweny rekreacyjne z możliwością uprawiania sportów wodnych.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "17",
+        "realTime": "30"
+      },
+      {
+        "id": "user-1783084453941",
+        "title": "Oms",
+        "url": "https://maps.app.goo.gl/eb47ueAcAWSZtFQb7",
+        "tag": "MIASTO",
+        "lat": 42.54419638175066,
+        "lng": 2.697988573370876,
+        "note": "Malownicza, cicha wioska górska z kamienną zabudową, położona blisko bazy.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "1.5",
+        "realTime": "4",
+        "realWalkDist": "1.5",
+        "realWalkTime": "20"
+      },
+      {
+        "id": "user-1783084684085",
+        "title": "Vallter 2000 (Alternatywny)",
+        "url": "https://maps.app.goo.gl/h5KNmXgPNk4wkLE88",
+        "tag": "GÓRY",
+        "lat": 42.42975266202855,
+        "lng": 2.2735706523887407,
+        "note": "Ośrodek wysokogórski.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "95",
+        "realTime": "130"
+      },
+      {
+        "id": "user-1783087712351",
+        "title": "Restauracja Le Relais de l'Orme",
+        "url": "https://maps.app.goo.gl/Aw9uqeHiNi2KNQ7fA",
+        "tag": "RESTAURACJA",
+        "lat": 42.54292887903066,
+        "lng": 2.6978176586480944,
+        "note": "Ceniona lokalna restauracja w Oms ze świetnym tradycyjnym menu.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "1.5",
+        "realTime": "4",
+        "realWalkDist": "1.5",
+        "realWalkTime": "20"
+      },
+      {
+        "id": "user-1783236482832",
+        "title": "Mas Picagnol",
+        "url": "https://maps.app.goo.gl/m21wddMesGtfLz5Z6",
+        "tag": "APARTAMENT",
+        "lat": 42.5486,
+        "lng": 2.6977,
+        "note": "Nasz główny punkt zakwaterowania (Mas Picagnol).",
+        "visited": false,
+        "day": "all"
+      },
+      {
+        "id": "user-1783236868287",
+        "title": "Rafting Marquixanes",
+        "url": "https://maps.app.goo.gl/8nZ1JsKjfa7ytwHA6",
+        "tag": "ATRAKCJA",
+        "lat": 42.6433,
+        "lng": 2.484,
+        "note": "Świetna rozrywka - rafting po rzece Têt.",
+        "visited": false,
+        "day": "pomysl",
+        "realDist": "50",
+        "realTime": "75"
+      }
+    ];
+
+    let places = [];
+    let map;
+    let markersLayer;
+    let activeRouteLine = null; 
+    let selectedPlaceId = null;
+    let activeCategoryFilter = null;
+    let maxDriveTimeFilter = 180; 
+    let isMapPickingMode = false;
+    let pickMarkerInstance = null;
+
+    const categoryConfig = {
+      'APARTAMENT': { color: '#ef4444', icon: 'fa-house', label: 'Apartament', bgClass: 'bg-red-500' },
+      'GÓRY': { color: '#10b981', icon: 'fa-mountain', label: 'Góry', bgClass: 'bg-emerald-500' },
+      'JEZIORO': { color: '#0ea5e9', icon: 'fa-water', label: 'Jezioro', bgClass: 'bg-sky-500' },
+      'NATURA': { color: '#22c55e', icon: 'fa-tree', label: 'Natura', bgClass: 'bg-green-500' },
+      'PLAŻA': { color: '#f59e0b', icon: 'fa-umbrella-beach', label: 'Plaża', bgClass: 'bg-amber-500' },
+      'MIASTO': { color: '#6366f1', icon: 'fa-city', label: 'Miasteczko / Miasto', bgClass: 'bg-indigo-500' },
+      'ZAMEK': { color: '#b91c1c', icon: 'fa-fort-awesome', label: 'Zamek / Fort', bgClass: 'bg-rose-700' },
+      'GROTA': { color: '#708090', icon: 'fa-mountain-sun', label: 'Grota', bgClass: 'bg-slate-500' },
+      'ATRAKCJA': { color: '#8b5cf6', icon: 'fa-star', label: 'Atrakcja', bgClass: 'bg-purple-500' },
+      'RESTAURACJA': { color: '#ea580c', icon: 'fa-utensils', label: 'Restauracja', bgClass: 'bg-orange-600' }
+    };
+
+    window.onload = function() {
+      try {
+        initData();
+        initMap();
+        renderList();
+        updateStats();
+      } catch (error) {
+        console.error("Krytyczny błąd środowiska:", error);
+        document.getElementById('error-banner').classList.remove('hidden');
+        try {
+           if(places.length === 0) places = [...defaultPoints];
+           if(!map) initMap();
+           renderList();
+        } catch(e){}
+      }
+    };
+
+    function initData() {
+      let loadedPlaces = [];
+      try {
+        const stored = localStorage.getItem('trip_planner_places');
+        if (stored) { loadedPlaces = JSON.parse(stored); }
+      } catch (e) {
+        document.getElementById('error-banner').classList.remove('hidden');
+      }
+
+      const placesMap = new Map();
+      defaultPoints.forEach(p => {
+        if (!p.day) p.day = "pomysl";
+        placesMap.set(p.id, p);
+      });
+      
+      loadedPlaces.forEach(p => {
+        if (placesMap.has(p.id)) {
+          const cached = { ...placesMap.get(p.id), ...p };
+          cached.day = placesMap.get(p.id).day; 
+          placesMap.set(p.id, cached);
+        } else {
+          placesMap.set(p.id, p);
+        }
+      });
+      
+      places = Array.from(placesMap.values());
+      saveToLocalStorage();
+    }
+
+    function getSerializablePlaces() {
+      return places.map(place => {
+        const { _marker, ...cleanPlace } = place;
+        return cleanPlace;
+      });
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem('trip_planner_places', JSON.stringify(getSerializablePlaces()));
+      } catch (e) {}
+    }
+
+    function getMasPicagnolCoords() {
+      const found = places.find(p => p.title.toLowerCase().includes('mas picagnol') && p.id.startsWith('user')) || 
+                    places.find(p => p.title.toLowerCase().includes('mas picagnol')) || 
+                    { lat: 42.5486, lng: 2.6977, title: "Mas Picagnol" };
+      return { lat: found.lat, lng: found.lng, title: found.title || "Mas Picagnol" };
+    }
+
+    function calculateTravelMetrics(place) {
+      const base = getMasPicagnolCoords();
+      if (Math.abs(base.lat - place.lat) < 0.0001 && Math.abs(base.lng - place.lng) < 0.0001) return null; 
+
+      if (place.realDist && place.realTime) {
+        return {
+          carDist: parseFloat(place.realDist).toFixed(1),
+          carTime: parseInt(place.realTime),
+          walkDist: place.realWalkDist ? parseFloat(place.realWalkDist).toFixed(1) : "0.0",
+          walkTime: place.realWalkTime ? parseInt(place.realWalkTime) : 0,
+          showWalk: !!place.realWalkDist
+        };
+      }
+
+      const R = 6371; 
+      const dLat = (place.lat - base.lat) * Math.PI / 180;
+      const dLon = (place.lng - base.lng) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(base.lat * Math.PI / 180) * Math.cos(place.lat * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      const geoDist = R * c;
+
+      const carDist = geoDist * 1.35;
+      let averageSpeed = 55; 
+      if (carDist < 10) averageSpeed = 32;
+      else if (carDist < 35) averageSpeed = 52;
+      else if (carDist > 80) averageSpeed = 82;
+      const carTimeMinutes = Math.round((carDist / averageSpeed) * 60);
+
+      const walkDist = geoDist * 1.15;
+      const walkingSpeed = 4.5; 
+      const walkTimeMinutes = Math.round((walkDist / walkingSpeed) * 60);
+
+      return {
+        carDist: carDist.toFixed(1),
+        carTime: carTimeMinutes,
+        walkDist: walkDist.toFixed(1),
+        walkTime: walkTimeMinutes,
+        showWalk: walkTimeMinutes <= 75
+      };
+    }
+
+    function initMap() {
+      map = L.map('map', { zoomControl: false }).setView([42.6, 2.7], 9);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+
+      map.on('click', function(e) {
+        if (isMapPickingMode) {
+          document.getElementById('new-lat').value = e.latlng.lat.toFixed(6);
+          document.getElementById('new-lng').value = e.latlng.lng.toFixed(6);
+          if (pickMarkerInstance) pickMarkerInstance.setLatLng(e.latlng);
+          else {
+            pickMarkerInstance = L.marker(e.latlng, {
+              icon: L.divIcon({
+                className: 'custom-marker-picker',
+                html: `<div class="w-8 h-8 rounded-full bg-rose-600 border-2 border-white flex items-center justify-center text-white shadow-lg animate-bounce"><i class="fa-solid fa-plus text-xs"></i></div>`,
+                iconSize: [32, 32], iconAnchor: [16, 16]
+              })
+            }).addTo(map);
+          }
+          isMapPickingMode = false;
+          document.getElementById('map').style.cursor = '';
+          document.getElementById('map-instructions').classList.add('hidden');
+          showToast("Wybrano współrzędne z mapy!");
+        }
+      });
+      renderMarkers();
+    }
+
+    function drawVisualRoute(toLat, toLng) {
+      if (activeRouteLine) { map.removeLayer(activeRouteLine); activeRouteLine = null; }
+      const base = getMasPicagnolCoords();
+      if (Math.abs(base.lat - toLat) > 0.0001 || Math.abs(base.lng - toLng) > 0.0001) {
+        activeRouteLine = L.polyline([[base.lat, base.lng], [toLat, toLng]], { color: '#6366f1', weight: 3.5, opacity: 0.8, lineCap: 'round' }).addTo(map);
+      }
+    }
+
+    function clearVisualRoute() {
+      if (activeRouteLine) { map.removeLayer(activeRouteLine); activeRouteLine = null; }
+    }
+
+    function updateTimeSlider(val) {
+      maxDriveTimeFilter = parseInt(val);
+      const output = document.getElementById('time-slider-value');
+      if (maxDriveTimeFilter === 180) output.innerText = "Dowolny";
+      else if (maxDriveTimeFilter >= 60) output.innerText = `Maks. ${Math.floor(maxDriveTimeFilter/60)}h ${maxDriveTimeFilter%60 > 0 ? maxDriveTimeFilter%60+'m' : ''}`;
+      else output.innerText = `Maks. ${maxDriveTimeFilter} min`;
+      renderMarkers(); renderList();
+    }
+
+    function renderMarkers() {
+      markersLayer.clearLayers();
+      const filtered = getFilteredData();
+
+      filtered.forEach(place => {
+        const config = categoryConfig[place.tag] || { color: '#64748b', icon: 'fa-location-dot' };
+        const customIcon = L.divIcon({
+          className: 'custom-div-icon',
+          html: `
+            <div class="relative group flex items-center justify-center" style="width: 32px; height: 32px;">
+              <div class="absolute inset-0 rounded-full scale-110 opacity-20 transition duration-300 group-hover:scale-125" style="background-color: ${config.color}"></div>
+              <div class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full ${place.visited ? 'bg-emerald-500' : 'hidden'} border-2 border-white flex items-center justify-center text-white" style="font-size: 7px; z-index: 10;">
+                <i class="fa-solid fa-check"></i></div>
+              <div class="w-8 h-8 rounded-full border-2 border-white shadow-md flex items-center justify-center text-white transition duration-200 transform group-hover:scale-110 cursor-pointer" style="background-color: ${config.color}">
+                <i class="fa-solid ${config.icon} text-xs"></i></div>
+              <div class="absolute -bottom-1 w-2 h-2 rotate-45 border-r border-b border-white shadow-sm" style="background-color: ${config.color}"></div>
+            </div>`,
+          iconSize: [32, 32], iconAnchor: [16, 32], popupAnchor: [0, -32]
+        });
+
+        const marker = L.marker([place.lat, place.lng], { icon: customIcon });
+        const travel = calculateTravelMetrics(place);
+        
+        let routeHtml = travel ? `
+            <div class="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1 text-[11px] text-slate-500 bg-slate-50 p-1.5 rounded-lg">
+              <div class="flex items-center space-x-1"><i class="fa-solid fa-car text-indigo-500 w-3.5 text-center"></i> <span>Auto: <b>${travel.carTime} min</b> (${travel.carDist} km)</span></div>
+              ${travel.showWalk ? `<div class="flex items-center space-x-1"><i class="fa-solid fa-person-walking text-amber-500 w-3.5 text-center"></i> <span>Pieszo/Trekking: <b>${travel.walkTime} min</b> (${travel.walkDist} km)</span></div>` : ''}
+            </div>` : `<div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-indigo-600 font-bold text-center bg-indigo-50 p-1.5 rounded-lg"><i class="fa-solid fa-house"></i> Baza noclegowa!</div>`;
+
+        const dayLabels = { "pomysl": "Pomysł", "1": "Dzień 1", "2": "Dzień 2", "3": "Dzień 3", "4": "Dzień 4", "5": "Dzień 5", "6": "Dzień 6+", "all": "Główna" };
+
+        marker.bindPopup(`
+          <div class="p-2 space-y-2 text-slate-800" style="min-width: 200px;">
+            <div class="flex items-center justify-between">
+              <span class="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase" style="background-color: ${config.color}20; color: ${config.color}; border: 1px solid ${config.color}40">${config.label}</span>
+              <span class="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">${dayLabels[place.day] || "Pomysł"}</span>
+            </div>
+            <h4 class="font-extrabold text-sm leading-tight text-slate-900">${place.title}</h4>
+            <p class="text-xs text-slate-500 line-clamp-2">${place.note || "Brak komentarza"}</p>
+            ${routeHtml}
+            <div class="pt-1.5 border-t border-slate-100 flex justify-between gap-2">
+              <button onclick="openPlaceDetails('${place.id}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition">Szczegóły</button>
+              <a href="${place.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-600 hover:text-emerald-800 transition flex items-center space-x-1">
+                <span>Nawiguj</span> <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+              </a>
+            </div>
+          </div>
+        `);
+        
+        marker.on('popupopen', () => drawVisualRoute(place.lat, place.lng));
+        marker.on('popupclose', () => clearVisualRoute());
+        markersLayer.addLayer(marker);
+        place._marker = marker;
+      });
+    }
+
+    function renderList() {
+      const listContainer = document.getElementById('places-list');
+      listContainer.innerHTML = '';
+      const filtered = getFilteredData();
+      document.getElementById('list-count').innerText = `Miejsca (${filtered.length})`;
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div class="p-8 text-center text-slate-400"><i class="fa-solid fa-map-pin text-3xl mb-2 block"></i><span class="text-sm">Brak miejsc</span></div>`;
+        return;
+      }
+
+      filtered.forEach(place => {
+        const config = categoryConfig[place.tag] || { color: '#64748b', icon: 'fa-location-dot', bgClass: 'bg-slate-500' };
+        const isSelected = selectedPlaceId === place.id;
+        const travel = calculateTravelMetrics(place);
+        
+        let listRouteBadge = travel ? `
+            <div class="flex flex-wrap gap-2 mt-2">
+              <span class="inline-flex items-center space-x-1 text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-semibold"><i class="fa-solid fa-car text-indigo-500 text-[9px]"></i><span>${travel.carTime} min (${travel.carDist} km)</span></span>
+              ${travel.showWalk ? `<span class="inline-flex items-center space-x-1 text-[10px] bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md font-semibold"><i class="fa-solid fa-person-walking text-amber-500 text-[9px]"></i><span>${travel.walkTime} min</span></span>` : ''}
+            </div>` : `<div class="mt-2"><span class="inline-flex items-center space-x-1 text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-bold"><i class="fa-solid fa-house"></i><span>Baza Główna</span></span></div>`;
+
+        const dayLabels = { "pomysl": "Idea", "1": "Dzień 1", "2": "Dzień 2", "3": "Dzień 3", "4": "Dzień 4", "5": "Dzień 5", "6": "Rezerwa", "all": "Baza" };
+        
+        const item = document.createElement('div');
+        item.className = `p-4 hover:bg-slate-50 cursor-pointer transition flex items-start space-x-3 border-b border-slate-100 ${isSelected ? 'bg-indigo-50/50 border-l-4 border-l-indigo-600' : ''}`;
+        item.onclick = (e) => {
+          if (e.target.closest('.list-action')) return;
+          focusPlace(place.id);
+        };
+
+        item.innerHTML = `
+          <div class="w-9 h-9 rounded-xl ${config.bgClass} text-white flex items-center justify-center shrink-0 shadow-sm mt-1">
+            <i class="fa-solid ${config.icon} text-sm"></i></div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="text-[9px] font-bold tracking-wider uppercase" style="color: ${config.color}">${config.label}</span>
+                <span class="text-[9px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-1 py-0.5 rounded">${dayLabels[place.day] || "Pomysł"}</span>
+              </div>
+              <button onclick="toggleVisitedList('${place.id}')" class="list-action text-slate-300 hover:text-emerald-500 transition" title="Zaznacz"><i class="fa-solid fa-circle-check text-base ${place.visited ? 'text-emerald-500' : ''}"></i></button>
+            </div>
+            <h3 class="font-bold text-sm text-slate-900 truncate mt-0.5">${place.title}</h3>
+            <p class="text-xs text-slate-400 truncate mt-0.5">${place.note || ""}</p>
+            ${listRouteBadge}
+          </div>
+          <div class="shrink-0 flex items-center mt-1">
+            <a href="${place.url}" target="_blank" rel="noopener noreferrer" class="list-action p-2 text-slate-400 hover:text-emerald-600 transition" title="Otwórz w Google Maps">
+              <i class="fa-solid fa-map-location text-base"></i>
+            </a>
+          </div>`;
+        listContainer.appendChild(item);
+      });
+    }
+
+    function getFilteredData() {
+      const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+      const selectedDayFilter = document.getElementById('filter-day').value;
+      
+      return places.filter(place => {
+        const matchesSearch = place.title.toLowerCase().includes(searchVal) || place.note.toLowerCase().includes(searchVal);
+        const matchesCategory = activeCategoryFilter ? (place.tag === activeCategoryFilter) : true;
+        let matchesDay = (selectedDayFilter === 'all') || (place.day === selectedDayFilter);
+        let matchesTime = true;
+        if (maxDriveTimeFilter < 180) {
+          const travel = calculateTravelMetrics(place);
+          matchesTime = travel ? (travel.carTime <= maxDriveTimeFilter) : true;
+        }
+        return matchesSearch && matchesCategory && matchesDay && matchesTime;
+      });
+    }
+
+    function filterByCategory(category, element) {
+      activeCategoryFilter = category;
+      document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-1'));
+      if (element) element.classList.add('ring-2', 'ring-indigo-500', 'ring-offset-1');
+      renderMarkers(); renderList();
+    }
+
+    function clearCategoryFilter() {
+      activeCategoryFilter = null;
+      document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-1'));
+      renderMarkers(); renderList();
+    }
+
+    function filterPoints() { renderMarkers(); renderList(); }
+
+    function focusPlace(id) {
+      const place = places.find(p => p.id === id);
+      if (place) {
+        selectedPlaceId = id; renderList();
+        map.setView([place.lat, place.lng], 13);
+        if (place._marker) place._marker.openPopup();
+        drawVisualRoute(place.lat, place.lng);
+        openPlaceDetails(id);
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('stat-total').innerText = places.length;
+      document.getElementById('stat-visited').innerText = `${places.filter(p => p.visited).length} / ${places.length}`;
+    }
+
+    function toggleVisitedList(id) {
+      const place = places.find(p => p.id === id);
+      if (place) {
+        place.visited = !place.visited; saveToLocalStorage(); updateStats(); renderMarkers(); renderList();
+        showToast(place.visited ? `Odwiedzono: ${place.title}` : `Cofnięto: ${place.title}`);
+        if (selectedPlaceId === id) {
+          document.getElementById('drawer-visited-checkbox').checked = place.visited;
+          updateDrawerVisitedUI(place.visited);
+        }
+      }
+    }
+
+    function updatePlaceDay() {
+      if (selectedPlaceId) {
+        const place = places.find(p => p.id === selectedPlaceId);
+        if (place) {
+          place.day = document.getElementById('drawer-day-select').value;
+          saveToLocalStorage(); renderMarkers(); renderList();
+          const dayLabels = { "pomysl": "Pomysł", "1": "Dzień 1", "2": "Dzień 2", "3": "Dzień 3", "4": "Dzień 4", "5": "Dzień 5", "6": "Dzień 6 / Później", "all": "Główna" };
+          document.getElementById('drawer-day-badge').innerText = dayLabels[place.day] || "Pomysł";
+          showToast(`Przepisano miejsce do: ${dayLabels[place.day]}`);
+        }
+      }
+    }
+
+    function openPlaceDetails(id) {
+      const place = places.find(p => p.id === id);
+      if (!place) return;
+      selectedPlaceId = id;
+      const config = categoryConfig[place.tag] || { color: '#64748b', label: 'Inny' };
+      
+      document.getElementById('drawer-title').innerText = place.title;
+      document.getElementById('drawer-tag').innerText = config.label;
+      document.getElementById('drawer-tag').style.borderColor = config.color + '40';
+      document.getElementById('drawer-tag').style.color = config.color;
+      document.getElementById('drawer-tag').style.backgroundColor = config.color + '15';
+
+      const dayLabels = { "pomysl": "Pomysł", "1": "Dzień 1", "2": "Dzień 2", "3": "Dzień 3", "4": "Dzień 4", "5": "Dzień 5", "6": "Dzień 6 / Później", "all": "Główna" };
+      document.getElementById('drawer-day-badge').innerText = dayLabels[place.day] || "Pomysł";
+      document.getElementById('drawer-day-select').value = place.day || "pomysl";
+      document.getElementById('drawer-coords').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}`;
+      document.getElementById('drawer-gmaps-link').href = place.url;
+      document.getElementById('drawer-note-input').value = place.note;
+      
+      const travel = calculateTravelMetrics(place);
+      if (travel) {
+        document.getElementById('drawer-routing-container').classList.remove('hidden');
+        document.getElementById('drawer-route-car-time').innerText = `${travel.carTime} min`;
+        document.getElementById('drawer-route-car-dist').innerText = `${travel.carDist} km`;
+        if (travel.showWalk || place.realWalkDist) {
+          document.getElementById('drawer-route-walk-card').classList.remove('hidden');
+          document.getElementById('drawer-route-walk-time').innerText = `${travel.walkTime} min`;
+          document.getElementById('drawer-route-walk-dist').innerText = `${travel.walkDist} km`;
+        } else {
+          document.getElementById('drawer-route-walk-card').classList.add('hidden');
+        }
+      } else {
+        document.getElementById('drawer-routing-container').classList.add('hidden');
+      }
+
+      document.getElementById('drawer-visited-checkbox').checked = place.visited;
+      updateDrawerVisitedUI(place.visited);
+      document.getElementById('detail-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('detail-drawer').classList.add('translate-x-full');
+      clearVisualRoute();
+    }
+
+    function updateDrawerVisitedUI(isVisited) {
+      document.getElementById('drawer-visited-icon').className = isVisited ? "bg-emerald-100 p-2.5 rounded-xl text-emerald-600 transition" : "bg-slate-100 p-2.5 rounded-xl text-slate-400 transition";
+    }
+
+    function toggleVisitedState() {
+      const isChecked = document.getElementById('drawer-visited-checkbox').checked;
+      if (selectedPlaceId) {
+        const place = places.find(p => p.id === selectedPlaceId);
+        if (place) {
+          place.visited = isChecked; saveToLocalStorage(); updateStats(); renderMarkers(); renderList(); updateDrawerVisitedUI(isChecked);
+          showToast(isChecked ? "Oznaczono jako odwiedzone!" : "Cofnięto oznaczenie.");
+        }
+      }
+    }
+
+    function saveDrawerChanges() {
+      if (selectedPlaceId) {
+        const place = places.find(p => p.id === selectedPlaceId);
+        if (place) {
+          place.note = document.getElementById('drawer-note-input').value;
+          saveToLocalStorage(); renderMarkers(); renderList(); closeDrawer();
+          showToast("Notatka zapisana!");
+        }
+      }
+    }
+
+    function deletePlace() {
+      if (selectedPlaceId) {
+        const index = places.findIndex(p => p.id === selectedPlaceId);
+        if (index !== -1) {
+          const title = places[index].title;
+          places.splice(index, 1); saveToLocalStorage(); updateStats(); renderMarkers(); renderList(); closeDrawer();
+          showToast(`Usunięto: ${title}`, "warning");
+        }
+      }
+    }
+
+    function copyShareLink() {
+      if (selectedPlaceId) {
+        const place = places.find(p => p.id === selectedPlaceId);
+        if (place) {
+          const tempInput = document.createElement("input");
+          tempInput.value = place.url; document.body.appendChild(tempInput); tempInput.select(); document.execCommand("copy"); document.body.removeChild(tempInput);
+          showToast("Link skopiowany!");
+        }
+      }
+    }
+
+    function toggleAddModal() {
+      const modal = document.getElementById('add-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        setTimeout(() => { modal.classList.remove('opacity-0'); modal.querySelector('div').classList.remove('scale-95'); }, 50);
+      } else {
+        modal.classList.add('opacity-0'); modal.querySelector('div').classList.add('scale-95');
+        setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        if (pickMarkerInstance) { map.removeLayer(pickMarkerInstance); pickMarkerInstance = null; }
+        isMapPickingMode = false; document.getElementById('map').style.cursor = ''; document.getElementById('map-instructions').classList.add('hidden');
+      }
+    }
+
+    function activateMapPicker() {
+      isMapPickingMode = true; document.getElementById('map').style.cursor = 'crosshair'; toggleAddModal();
+      document.getElementById('map-instructions').classList.remove('hidden');
+      showToast("Kliknij miejsce na mapie!", "info");
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      const lat = parseFloat(document.getElementById('new-lat').value);
+      const lng = parseFloat(document.getElementById('new-lng').value);
+      const urlInput = document.getElementById('new-url').value.trim();
+
+      const newPlace = {
+        id: 'user-' + Date.now(),
+        title: document.getElementById('new-title').value.trim(),
+        url: urlInput || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
+        tag: document.getElementById('new-tag').value,
+        lat: lat, lng: lng,
+        note: document.getElementById('new-note').value.trim(),
+        visited: false, day: "pomysl"
+      };
+
+      places.push(newPlace); saveToLocalStorage(); updateStats(); renderMarkers(); renderList(); toggleAddModal(); focusPlace(newPlace.id);
+      showToast("Dodano nowe miejsce!"); document.getElementById('add-place-form').reset();
+    }
+
+    function showToast(message, type = "success") {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      if (type === "success") { icon.className = "fa-solid fa-circle-check text-emerald-400 text-lg"; toast.className = toast.className.replace(/bg-red-950|bg-sky-950/, "bg-slate-900"); } 
+      else if (type === "warning") icon.className = "fa-solid fa-triangle-exclamation text-rose-400 text-lg";
+      else if (type === "info") icon.className = "fa-solid fa-circle-info text-sky-400 text-lg";
+      document.getElementById('toast-message').innerText = message;
+      toast.classList.remove('opacity-0', 'translate-y-[-20px]'); toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => { toast.classList.remove('opacity-100', 'translate-y-0'); toast.classList.add('opacity-0', 'translate-y-[-20px]'); }, 3500);
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(getSerializablePlaces(), null, 2));
+      const a = document.createElement('a'); a.setAttribute("href", dataStr); a.setAttribute("download", "moja_mapa_pireneje.json"); document.body.appendChild(a); a.click(); a.remove();
+      showToast("Pobrano plik!");
+    }
+
+    function resetToDefaults() {
+      if (confirm("Czy zresetować do pliku oryginalnego? Własne dodane punkty zostaną usunięte.")) {
+        places = [...defaultPoints]; saveToLocalStorage(); updateStats(); renderMarkers(); renderList(); closeDrawer();
+        showToast("Przywrócono fabryczną listę.");
+      }
+    }
+  </script>
+</body>
+</html>
