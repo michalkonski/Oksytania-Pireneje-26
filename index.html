@@ -3,14 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Katalonia & Pireneje - Android Fixed 2026</title>
+  <title>Planer Ekipy 2026 - Wersja ze Zdjęciami v11</title>
   
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <script>
@@ -39,11 +36,10 @@
       color: #f8fafc !important;
     }
 
-    /* Wytrzymały podział na telefonach - brak zależności od transform i gestów Chrome */
     @media (max-width: 768px) {
       #main-container { flex-direction: column; height: calc(100vh - 61px); }
-      #map-container { height: 45%; width: 100%; order: 1; }
-      #sidebar { height: 55%; width: 100%; order: 2; border-t: 2px solid #e2e8f0; border-r: none; }
+      #map-container { height: 42%; width: 100%; order: 1; }
+      #sidebar { height: 58%; width: 100%; order: 2; border-t: 2px solid #e2e8f0; border-r: none; }
     }
     
     .custom-scroll::-webkit-scrollbar { width: 5px; }
@@ -54,26 +50,24 @@
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-200">
 
-  <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[10000] bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-2 transition-all duration-300 opacity-0 translate-y-[-20px] pointer-events-none text-sm font-semibold">
-    <i class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 dark:text-emerald-600"></i>
     <span id="toast-text">Sukces!</span>
   </div>
 
-  <!-- MAIN HEADER -->
   <header class="bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between shadow-sm z-50 relative shrink-0">
     <div class="flex items-center space-x-3">
       <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md">
-        <i class="fa-solid fa-house-chimney-window text-lg"></i>
+        <i class="fa-solid fa-camera-retro text-lg"></i>
       </div>
       <div>
-        <h1 class="text-base font-black tracking-tight leading-tight">Planer Ekipy - Oms 2026</h1>
-        <p class="text-[11px] text-slate-400 font-medium">Wersja z przypiętym panelem filtrów dla Android / Chrome</p>
+        <h1 class="text-base font-black tracking-tight leading-tight">Planer Grupowy - Album i Mapa</h1>
+        <p class="text-[11px] text-slate-400 font-medium">Kliknij punkt na mapie, by zobaczyć zdjęcie. Dodano brakujące lokalizacje z wersji v3!</p>
       </div>
     </div>
     
     <div class="flex items-center space-x-2">
-      <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:scale-105 transition active:scale-95">
+      <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:scale-105 transition">
         <i id="theme-icon" class="fa-solid fa-moon text-base"></i>
       </button>
       <button onclick="toggleAddModal()" class="bg-indigo-600 text-white px-3 py-2 rounded-xl font-bold text-xs flex items-center space-x-1.5 shadow-md shadow-indigo-600/20 transition">
@@ -83,49 +77,46 @@
     </div>
   </header>
 
-  <!-- CONTENT CONTAINER -->
   <div id="main-container" class="flex flex-1 h-[calc(100vh-61px)] w-full relative overflow-hidden">
     
-    <!-- MAP CONTAINER -->
     <section id="map-container" class="flex-1 h-full relative">
       <div id="map" class="w-full h-full"></div>
     </section>
 
-    <!-- SIDEBAR / FIXED BOTTOM CONTROL PANEL FOR MOBILE -->
     <section id="sidebar" class="w-full md:w-[420px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full shrink-0">
       
-      <!-- FIXED FILTERS BLOCK (STAYS UNCOLLAPSED) -->
       <div class="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
-        <!-- Search bar -->
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. Federal, Carrefour, stacja...)" class="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
+          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. La Franqui, Carrefour, zamek...)" class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
         </div>
 
-        <!-- CATEGORIES FILTER GRID -->
         <div class="space-y-1">
           <div class="flex justify-between items-center">
             <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400">Szybkie Kategorie (Zaznacz kilka)</label>
-            <button onclick="clearAllFilters()" class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">✕ Pokaz wszystko</button>
+            <button onclick="clearAllFilters()" class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline">✕ Pokaż wszystko</button>
           </div>
           <div class="flex flex-wrap gap-1 max-h-[85px] overflow-y-auto pr-1 custom-scroll">
             <button data-cat="GÓRY" onclick="toggleCategoryFilter('GÓRY', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
               <i class="fa-solid fa-mountain text-emerald-500"></i><span>Góry/Trek</span>
             </button>
             <button data-cat="PLAŻA" onclick="toggleCategoryFilter('PLAŻA', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
-              <i class="fa-solid fa-umbrella-beach text-sky-500"></i><span>Zatoczki</span>
+              <i class="fa-solid fa-umbrella-beach text-sky-500"></i><span>Zatoczki/Plaże</span>
             </button>
             <button data-cat="MIASTO" onclick="toggleCategoryFilter('MIASTO', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
               <i class="fa-solid fa-city text-indigo-500"></i><span>Miasteczka</span>
             </button>
             <button data-cat="ZAMEK" onclick="toggleCategoryFilter('ZAMEK', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
-              <i class="fa-solid fa-fort-awesome text-rose-500"></i><span>Zamki/Groty</span>
+              <i class="fa-solid fa-fort-awesome text-rose-500"></i><span>Zamki/Fortecy</span>
             </button>
             <button data-cat="JEZIORO" onclick="toggleCategoryFilter('JEZIORO', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
               <i class="fa-solid fa-water text-cyan-500"></i><span>Jeziora</span>
             </button>
+            <button data-cat="NATURA" onclick="toggleCategoryFilter('NATURA', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
+              <i class="fa-solid fa-tree text-green-500"></i><span>Natura</span>
+            </button>
             <button data-cat="ATRAKCJA" onclick="toggleCategoryFilter('ATRAKCJA', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
-              <i class="fa-solid fa-star text-pink-500"></i><span>Rafting/Inne</span>
+              <i class="fa-solid fa-star text-pink-500"></i><span>Atrakcje/Rafting</span>
             </button>
             <button data-cat="SKLEP" onclick="toggleCategoryFilter('SKLEP', this)" class="cat-btn px-2 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition">
               <i class="fa-solid fa-cart-shopping text-amber-500"></i><span>🛒 Sklepy</span>
@@ -139,41 +130,44 @@
           </div>
         </div>
 
-        <!-- COLLAPSIBLE MORE OPTIONS TRIGGER -->
         <button onclick="toggleAdvancedOptions()" class="w-full text-center py-1 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-black uppercase rounded-lg tracking-wider flex items-center justify-center space-x-1">
-          <span>Więcej opcji (odległość, dieta)</span> <i id="adv-arrow" class="fa-solid fa-chevron-down"></i>
+          <span>Więcej opcji (odległość, dieta, edycja zdjęć)</span> <i id="adv-arrow" class="fa-solid fa-chevron-down"></i>
         </button>
 
-        <!-- HIDDEN BY DEFAULT ADVANCED FILTERS -->
         <div id="advanced-filters-box" class="hidden space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-          <!-- Diet options -->
+          <div class="bg-indigo-50/70 dark:bg-indigo-950/20 p-2 rounded-xl border border-indigo-100 dark:border-indigo-900/40 space-y-1.5">
+            <span class="text-[9px] font-black text-indigo-700 dark:text-indigo-400 uppercase block">🛠️ Szybka podmiana zdjęcia wybranego miejsca:</span>
+            <div class="flex space-x-1">
+              <input type="text" id="custom-image-url-input" placeholder="Wklej skopiowany z sieci adres URL zdjęcia..." class="flex-1 px-2 py-1 text-[11px] rounded border border-slate-300 bg-white dark:bg-slate-800 outline-none">
+              <button onclick="saveCustomImage()" class="bg-indigo-600 text-white px-2 py-1 rounded text-[11px] font-bold shrink-0">Zapisz</button>
+            </div>
+          </div>
+
           <div class="bg-orange-50/50 dark:bg-orange-950/20 p-2 rounded-xl border border-orange-100 dark:border-orange-900/30 flex items-center justify-between">
             <span class="text-[9px] font-black text-orange-700 dark:text-orange-400 uppercase">Dieta:</span>
             <div class="flex space-x-1">
-              <button onclick="toggleDietFilter('veg', this)" class="diet-btn px-2 py-0.5 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-[10px] font-semibold transition">🥬 Wege</button>
-              <button onclick="toggleDietFilter('gf', this)" class="diet-btn px-2 py-0.5 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-[10px] font-semibold transition">🌾 GF</button>
+              <button onclick="toggleDietFilter('veg', this)" class="diet-btn px-2 py-0.5 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-[10px] font-semibold">🥬 Wege</button>
+              <button onclick="toggleDietFilter('gf', this)" class="diet-btn px-2 py-0.5 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-[10px] font-semibold">🌾 GF</button>
             </div>
           </div>
-          <!-- Slider dojazdu -->
           <div class="space-y-0.5">
             <div class="flex justify-between items-center text-[10px] font-bold text-slate-400">
               <span class="uppercase">Maks. czas dojazdu z Oms</span>
               <span id="slider-val" class="text-indigo-600 dark:text-indigo-400 font-mono">Dowolny</span>
             </div>
-            <input type="range" id="time-slider" min="15" max="180" step="15" value="180" oninput="updateTimeSlider(this.value)" class="w-full accent-indigo-600 h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer">
+            <input type="range" id="time-slider" min="15" max="180" step="15" value="180" oninput="updateTimeSlider(this.value)" class="w-full accent-indigo-600 h-1 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none">
           </div>
         </div>
       </div>
 
-      <!-- PERMANENT BASE CONTAINER (DOCK ON TOP OF LIST) -->
       <div class="px-4 py-2 bg-rose-50 dark:bg-rose-950/30 border-b border-rose-200 dark:border-rose-900/40 flex items-center justify-between shrink-0">
         <div class="flex items-start space-x-3 min-w-0">
           <div class="w-7 h-7 rounded-lg bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
             <i class="fa-solid fa-house-user text-xs"></i>
           </div>
           <div class="min-w-0">
-            <span class="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Nasza Baza Wypadowa[cite: 1]</span>
-            <h3 class="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">Mas Picagnol (Oms)[cite: 1]</h3>
+            <span class="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">Nasza Baza Wypadowa</span>
+            <h3 class="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">Mas Picagnol (Oms)</h3>
           </div>
         </div>
         <button onclick="centerOnBase()" class="px-2 py-1 bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 font-bold border border-rose-200 dark:border-rose-800 text-[10px] rounded-lg shadow-sm transition flex items-center space-x-1">
@@ -181,15 +175,12 @@
         </button>
       </div>
 
-      <!-- PLACES LIST -->
       <div id="places-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 custom-scroll bg-white dark:bg-slate-900">
-        <!-- Dynamic entries -->
-      </div>
+        </div>
     </section>
 
   </div>
 
-  <!-- ADD MARKER MODAL -->
   <div id="add-modal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-[11000] hidden opacity-0 transition-opacity duration-300">
     <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden transform scale-95 transition-transform duration-300 border border-slate-100 dark:border-slate-800">
       <div class="px-5 py-3.5 bg-slate-950 text-white flex justify-between items-center">
@@ -217,10 +208,17 @@
             <option value="GÓRY">Góry / Trekking</option>
             <option value="PLAŻA">Plaża / Zatoczka</option>
             <option value="MIASTO">Miasteczko</option>
+            <option value="ZAMEK">Zamek / Forteca</option>
+            <option value="JEZIORO">Jezioro</option>
+            <option value="NATURA">Natura</option>
             <option value="SKLEP">Sklep / Market</option>
             <option value="STACJA">Stacja Paliw</option>
             <option value="RESTAURACJA">Restauracja</option>
           </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-400 uppercase mb-1">Link do zdjęcia (opcjonalnie)</label>
+          <input type="text" id="new-img" placeholder="Wklej adres URL zdjęcia..." class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
         </div>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-xl shadow-md transition">Zapisz na mapie</button>
       </form>
@@ -228,72 +226,62 @@
   </div>
 
   <script>
+    // CORE REGION DATA INCORPORATING DIRECT STABLE WIKIMEDIA/UNSPLASH IMAGES
     const locations = [
-      { id: "base-oms", title: "Mas Picagnol (Oms) - Nasz Dom", tag: "APARTAMENT", lat: 42.5486, lng: 2.6977, note: "Główna baza zakwaterowania dla naszej 8-osobowej ekipy[cite: 1]. Mierzymy stąd odległości.", time: 0, dist: 0 },
-      { id: "rest-girona-federal", title: "Federal Café (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9848, lng: 2.8252, note: "Burgery mięsne, potrawy roślinne oraz bezpieczne zamienniki bezglutenowe (GF).", time: 70, dist: 115, veg: true, gf: true, meat: true },
-      { id: "rest-girona-alqueria", title: "L'Alquería (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9792, lng: 2.8191, note: "Słynne tradycyjne paelle z ryżu. Menu naturalnie bezglutenowe, opcje mięsne i wege.", time: 72, dist: 114, veg: true, gf: true, meat: true },
+      { id: "base-oms", title: "Mas Picagnol (Oms) - Nasz Dom", tag: "APARTAMENT", lat: 42.5486, lng: 2.6977, note: "Główna baza zakwaterowania dla naszej 8-osobowej ekipy. Mierzymy stąd odległości.", time: 0, dist: 0, img: "https://cf.bstatic.com/xdata/images/hotel/max1024x768/570402830.jpg?k=40ce346555499c45143310ada088cb5c282fa6726d0ee9be7d355718965f1112&o=" },
+      { id: "rest-girona-federal", title: "Federal Café (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9848, lng: 2.8252, note: "Świetne burgery mięsne, potrawy roślinne oraz bezpieczne zamienniki bezglutenowe (GF).", time: 70, dist: 115, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=350&q=80" },
+      { id: "rest-girona-alqueria", title: "L'Alquería (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9792, lng: 2.8191, note: "Słynna restauracja specjalizująca się w autentycznej paelli. Dania ryżowe naturalnie wolne od glutenu.", time: 72, dist: 114, veg: true, gf: true, meat: true, img: "https://cdn.corner.inc/place-photo/AXCi2Q4MVnIaprjJH3Wl9fPYI1weTy9HLGeHKAufHXT5OD4ZS9MAOgJedodbksbGndZEU7a8TV5Ej0s-fbIX_50s2Ude3MRod9oCc5a_MRXGIyRY1T0rnSQq-vPAmzdGKhMZj3wfWi0esxcM2IzjxcgGV061tyqpK380bX2PVs_YBQAIM9S-.jpeg" },
       
-      // RESTORED DESTINATIONS WITH ORIGINAL PROFILES[cite: 1]
-      { id: "orig-madeloc", title: "Madeloc Tower (Tour de Madeloc)", tag: "GÓRY", lat: 42.4802, lng: 3.0739, note: "Wieża z XIII wieku. Piękny widok 360° na morze i pasmo górskie[cite: 1]. Trek ok. 4-5 km.", time: 60, dist: 50 },
-      { id: "orig-prada", title: "Pont de Prada de Conflent", tag: "ATRAKCJA", lat: 42.6220, lng: 2.4260, note: "Most i malowniczy widok na rzekę Têt w historycznej miejscowości Prades[cite: 1].", time: 90, dist: 60 },
-      { id: "orig-salses", title: "Salses-le-Château", tag: "ZAMEK", lat: 42.8398, lng: 2.9184, note: "Monumentalna hiszpańska twierdza militarna na pograniczu (przełom XV/XVI w.)[cite: 1].", time: 50, dist: 44 },
-      { id: "orig-stpaul", title: "Saint-Paul-de-Fenouillet", tag: "MIASTO", lat: 42.8087, lng: 2.4836, note: "Miasteczko u wrót wąwozu Galamus. Doskonałe na rafting i trekkingi[cite: 1].", time: 80, dist: 60 },
-      { id: "orig-canalettes", title: "Grottes des Canalettes", tag: "ZAMEK", lat: 42.5818, lng: 2.3621, note: "Niezwykłe jaskinie krasowe ze stalaktytami i wieczornym pokazem światło-dźwięk[cite: 1].", time: 90, dist: 65 },
-      { id: "orig-littoral", title: "Sentier du Littoral Banyuls-Cerbère", tag: "PLAŻA", lat: 42.4647, lng: 3.1432, note: "Ścieżka brzegowa z pięknymi, ukrytymi zatokami i klifami nad czystym morzem[cite: 1].", time: 70, dist: 55 },
-      { id: "orig-bear", title: "Cap Béar", tag: "PLAŻA", lat: 42.5164, lng: 3.1352, note: "Spektakularny przylądek, historyczna latarnia morska i dzikie małe zatoczki skalne[cite: 1].", time: 60, dist: 50 },
-      { id: "orig-caranca", title: "Carança (Gorges de la Carança)", tag: "GÓRY", lat: 42.5147, lng: 2.2222, note: "Trasa wąwozowa – wiszące kładki i półki w skale. Można zrobić bezpieczny pętlowy trek 3-5 km[cite: 1].", time: 110, dist: 80 },
-      { id: "orig-canet", title: "Canet-en-Roussillon", tag: "MIASTO", lat: 42.7011, lng: 3.0281, note: "Duże nadmorskie miasteczko z portem, mariną i jeziorem lagunowym[cite: 1].", time: 50, dist: 40 },
-      { id: "orig-lagarde", title: "Fort Lagarde", tag: "ZAMEK", lat: 42.4047, lng: 2.5028, note: "XVII-wieczna górska cytadela Vaubana chroniąca dawnej granicy z Hiszpanią[cite: 1].", time: 60, dist: 45 },
-      { id: "orig-castelnou", title: "Castelnou", tag: "MIASTO", lat: 42.6214, lng: 2.7025, note: "Oficjalnie jedno z najpiękniejszych średniowiecznych, kamiennych miasteczek Francji[cite: 1].", time: 40, dist: 24 },
-      { id: "orig-paulilles", title: "Paulilles (Anse de Paulilles)", tag: "PLAŻA", lat: 42.5028, lng: 3.1206, note: "Cudowna zielona zatoka. Dawna fabryka przekształcona w park i czystą plażę[cite: 1].", time: 55, dist: 50 },
-      { id: "orig-bouillouses", title: "Lac des Bouillouses", tag: "JEZIORO", lat: 42.5694, lng: 2.0119, note: "Górskie jezioro zaporowe u stóp masywu Carlit. Piękne trasy spacerowe[cite: 1].", time: 150, dist: 108 },
-      { id: "orig-vallter", title: "Vallter 2000", tag: "GÓRY", lat: 42.4214, lng: 2.2619, note: "Ośrodek wysokogórski po stronie hiszpańskiej – letnia baza trekkingowa[cite: 1].", time: 130, dist: 98 },
-      { id: "orig-nuria", title: "Nuria Lake (Vall de Núria)", tag: "JEZIORO", lat: 42.3975, lng: 2.1539, note: "Jezioro w wysokogórskiej dolinie Pirenejów, dostępne wyłącznie koleją zębatą[cite: 1].", time: 180, dist: 130 },
-      { id: "orig-casteil", title: "Casteil", tag: "GÓRY", lat: 42.5311, lng: 2.3942, note: "Górska osada, punkt startowy podejścia do opactwa Saint-Martin du Canigou[cite: 1].", time: 100, dist: 72 },
-      { id: "orig-ceret-town", title: "Céret", tag: "MIASTO", lat: 42.4844, lng: 2.7511, note: "Miasteczko czereśni i sztuki nowoczesnej (Picasso, Chagall)[cite: 1].", time: 25, dist: 14 },
-      { id: "orig-prades-town", title: "Prades", tag: "MIASTO", lat: 42.6179, lng: 2.4239, note: "Klimatyczne miasteczko u podnóża góry Canigou[cite: 1].", time: 90, dist: 60 },
-      { id: "orig-perpignan-town", title: "Perpignan", tag: "MIASTO", lat: 42.6986, lng: 2.8956, note: "Stolica Katalonii Północnej. Gotycki pałac, klimatyczne bulwary nad rzeką[cite: 1].", time: 40, dist: 30 },
-      { id: "orig-toulouse", title: "Tuluza (Toulouse)", tag: "MIASTO", lat: 43.6047, lng: 1.4442, note: "Daleka wycieczka – dynamiczna metropolia nad Garonną[cite: 1].", time: 160, dist: 250 },
-      { id: "orig-carcassonne", title: "Carcassonne", tag: "ZAMEK", lat: 43.2122, lng: 2.3536, note: "Największy średniowieczny kompleks obronny w Europie wpisany na listę UNESCO[cite: 1].", time: 100, dist: 150 },
-      { id: "orig-narbonnaise", title: "Park Regionalny Narbonnaise", tag: "NATURA", lat: 43.1444, lng: 3.0189, note: "Chroniony obszar lagun, mokradeł i winnic[cite: 1].", time: 80, dist: 100 },
-      { id: "orig-plage-vieille", title: "Plage de la Vieille Nouvelle", tag: "PLAŻA", lat: 43.0289, lng: 3.0694, note: "Ogromna, całkowicie dzika piaszczysta plaża na północy[cite: 1].", time: 80, dist: 88 },
-      { id: "orig-franqui", title: "La Franqui", tag: "PLAŻA", lat: 42.9283, lng: 3.0378, note: "Nadmorski kurort ze wspaniałą plażą i jasnymi klifami Leucate[cite: 1].", time: 60, dist: 76 },
-      { id: "orig-macana", title: "Torre de la Macana", tag: "GÓRY", lat: 42.4811, lng: 3.0264, note: "Punkt widokowy przy wieży Massane z panoramą na wybrzeże[cite: 1].", time: 60, dist: 45 },
-      { id: "orig-orgues", title: "Les Orgues d'Ille-sur-Têt", tag: "NATURA", lat: 42.6711, lng: 2.6253, note: "Niezwykłe formacje skalne ('organy piaskowe')[cite: 1].", time: 90, dist: 52 },
-      { id: "orig-rafting-base", title: "Rafting Marquixanes", tag: "ATRAKCJA", lat: 42.6433, lng: 2.4840, note: "Spływ pontonowy rzeką Têt dla całej grupy[cite: 1].", time: 75, dist: 50 },
-      { id: "orig-selvanera", title: "Castell de Selvanera", tag: "ZAMEK", lat: 42.5629, lng: 2.7132, note: "Urokliwy hiszpański punkt historyczny blisko domu[cite: 1].", time: 8, dist: 3, walkDist: 3.5, walkTime: 45 },
-      { id: "orig-chapelle", title: "Chapelle Vallpuig du Mas Costa", tag: "NATURA", lat: 42.5665, lng: 2.7167, note: "Średniowieczna kaplica ukryta w leśnej zieleni[cite: 1].", time: 11, dist: 4, walkDist: 4, walkTime: 55 },
-      { id: "orig-stjean", title: "Saint Jean Pla de Corts", tag: "JEZIORO", lat: 42.5151, lng: 2.8164, note: "Akweny rekreacyjne ze sportami wodnymi[cite: 1].", time: 30, dist: 17 },
-      { id: "orig-oms-village", title: "Oms", tag: "MIASTO", lat: 42.5441, lng: 2.6980, note: "Malownicza, cicha wioska górska z kamienną zabudową[cite: 1].", time: 4, dist: 1.5, walkDist: 1.5, walkTime: 20 },
-      { id: "orig-vallter-alt", title: "Vallter 2000 (Alternatywny)", tag: "GÓRY", lat: 42.4297, lng: 2.2735, note: "Ośrodek wysokogórski[cite: 1].", time: 130, dist: 95 },
+      // RESTORED AND EXISTING TOURIST SITES WITH PICTURES
+      { id: "orig-madeloc", title: "Madeloc Tower (Tour de Madeloc)", tag: "GÓRY", lat: 42.4802, lng: 3.0739, note: "Wieża z XIII wieku. Piękny widok 360° na morze i pasmo górskie. Trek ok. 4-5 km.", time: 60, dist: 50, img: "https://cdn.dev.iris-etourism.io/uploads/pyrenees_mediterranee_v3/sizes/b70/sortie-tour-de-madeloc-28-le-24-03-2016--800x520.webp" },
+      { id: "orig-salses", title: "Salses-le-Château", tag: "ZAMEK", lat: 42.8398, lng: 2.9184, note: "Monumentalna hiszpańska twierdza militarna na pograniczu z przełomu XV/XVI w.", time: 50, dist: 44, img: "https://www.forteresse-salses.fr/var/cmn_inter/storage/images/_aliases/homepage_banner_webp/1/8/8/2/120552881-3-fre-FR/8db7089d0f3d-PH.BERTHE-02-002-Salses-nouveai-visuel.webp.webp" },
+      { id: "orig-stpaul", title: "Saint-Paul-de-Fenouillet", tag: "MIASTO", lat: 42.8087, lng: 2.4836, note: "Miasteczko u wrót wąwozu Galamus. Doskonałe na rafting i trekkingi.", time: 80, dist: 60, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkz2RQ4E0CC7aQO6WNIHd7K03m4jtVnL82Qz0A46v35WJceP8IpTYlNRQ&s=10" },
+      { id: "orig-canalettes", title: "Grottes des Canalettes", tag: "ZAMEK", lat: 42.5818, lng: 2.3621, note: "Niezwykłe jaskinie krasowe (Gorges de Villefranche) ze stalaktytami i wieczornym pokazem światło-dźwięk.", time: 90, dist: 65, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSukj0XchWiKz6at-hdPvpt90z1uwg1PT8I1HCeB7ls_NB3ctZlxND3ZCSL&s=10" },
+      { id: "orig-bear", title: "Cap Béar", tag: "PLAŻA", lat: 42.5164, lng: 3.1352, note: "Spektakularny przylądek, historyczna latarnia morska i dzikie małe zatoczki skalne.", time: 60, dist: 50, img: "https://images.ctfassets.net/43cg184ejz07/22fgzFINaRns3Pih2o8BCr/65f8a3f5ff6ce83d6f998c5e9fb1b48e/1024px-Cap_B__ar-Pyr__n__es_Orientales-Frankreich.jpg?fm=jpg&w=1024&h=576&fit=fill" },
+      { id: "orig-caranca", title: "Carança (Gorges de la Carança)", tag: "GÓRY", lat: 42.5147, lng: 2.2222, note: "Trasa wąwozowa – wiszące kładki i półki w skale. Jeden z najbardziej pasjonujących szlaków we Francji.", time: 110, dist: 80, img: "https://madeinperpignan.com/wp-content/uploads/2017/06/Kikimag-Travel-Les-gorges-de-la-Caran%C3%A7a-Credit-photo-KikiMag-3.jpg" },
+      { id: "orig-castelnou", title: "Castelnou", tag: "MIASTO", lat: 42.6214, lng: 2.7025, note: "Oficjalnie jedno z najpiękniejszych średniowiecznych, kamiennych miasteczek Francji z zamkiem.", time: 40, dist: 24, img: "https://images.trvl-media.com/place/553248625038554272/2158d5f3-bdb5-4af7-a1f1-e2135d031db9.jpg" },
+      { id: "orig-paulilles", title: "Paulilles (Anse de Paulilles)", tag: "PLAŻA", lat: 42.5028, lng: 3.1206, note: "Cudowna zielona zatoka. Dawna fabryka dynamitu przekształcona w park i czystą, chronioną plażę.", time: 55, dist: 50, img: "https://cdt66.media.tourinsoft.eu/upload/Paulilles-sept-2022-Bettina-Bauer--99-.jpg" },
+      { id: "orig-bouillouses", title: "Lac des Bouillouses", tag: "JEZIORO", lat: 42.5694, lng: 2.0119, note: "Malownicze górskie jezioro zaporowe u stóp masywu Carlit. Raj dla wędrowców.", time: 150, dist: 108, img: "https://cdn-cloud.fra1.digitaloceanspaces.com/po66/wp-content/uploads/2019/06/carlit_et_lacs_des_bouillouses_99.jpg" },
+      { id: "orig-ceret-town", title: "Céret", tag: "MIASTO", lat: 42.4844, lng: 2.7511, note: "Miasteczko czereśni i sztuki nowoczesnej. Spędzili tu czas Picasso, Braque i Chagall.", time: 25, dist: 14, img: "https://www.ot-ceret.fr/wp-content/uploads/elementor/thumbs/c5ee776b84420887d8e0cf22f725a115-raw85a8mnn4fxn8vvuhhq1e5w3dsf5azms4rv57yik.jpg" },
+      { id: "orig-perpignan-town", title: "Perpignan", tag: "MIASTO", lat: 42.6986, lng: 2.8956, note: "Stolica Katalonii Północnej. Gotycki pałac królów Majorki, klimatyczne stare miasto.", time: 40, dist: 30, img: "https://www.franceguide.info/wp-content/uploads/sites/18/perpignan-citadel-hd.jpg" },
+      { id: "orig-carcassonne", title: "Carcassonne", tag: "ZAMEK", lat: 43.2122, lng: 2.3536, note: "Największy średniowieczny kompleks obronny w Europie wpisany na listę UNESCO.", time: 100, dist: 150, img: "https://www.barki.pl/wp-content/uploads/2019/08/Carcassonne.jpg" },
+      { id: "orig-orgues", title: "Les Orgues d'Ille-sur-Têt", tag: "NATURA", lat: 42.6711, lng: 2.6253, note: "Niezwykłe formacje skalne ('organy piaskowe') stworzone przez erozję wiatru i wody.", time: 90, dist: 52, img: "https://s3.eu-west-1.amazonaws.com/ryo-prod-public-398019065442/public_orgues_ille_sur_tet_perpignan_body_1_f0d4c99f78.jpg" },
+      { id: "orig-rafting-base", title: "Rafting Marquixanes", tag: "ATRAKCJA", lat: 42.6433, lng: 2.4840, note: "Spływ pontonowy rzeką Têt dla całej grupy. Świetna rozrywka wodna.", time: 75, dist: 50, img: "https://www.exterieur-nature.com/wp-content/uploads/2022/08/rafting-pyrenees-orientales-600x400.jpg" },
+      { id: "orig-selvanera", title: "Castell de Selvanera", tag: "ZAMEK", lat: 42.5629, lng: 2.7132, note: "Urokliwy hiszpański punkt historyczny blisko domu.", time: 8, dist: 3, walkDist: 3.5, walkTime: 45, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRolAqho8fqcg6pLnQwmqE98A1Az_mBXP6u3sAVBrq0WHxt6wjF6joXOJc&s=10" },
+      { id: "orig-chapelle", title: "Chapelle Vallpuig du Mas Costa", tag: "NATURA", lat: 42.5665, lng: 2.7167, note: "Średniowieczna kaplica ukryta w leśnej zieleni.", time: 11, dist: 4, walkDist: 4, walkTime: 55, img: "https://www.visorando.com/images/original/chapelle-vallpuig-du-mas-costa-visorando-389816.jpg" },
+      { id: "orig-stjean", title: "Saint Jean Pla de Corts", tag: "JEZIORO", lat: 42.5151, lng: 2.8164, note: "Akweny rekreacyjne z możliwością uprawiania sportów wodnych.", time: 30, dist: 17, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNSxLS5c7eD-oVzxPzeemA8lds59OXAAqTLwZTHMV43GzTnv7dP3D1uble&s=10" },
+      { id: "orig-oms-village", title: "Oms", tag: "MIASTO", lat: 42.5441, lng: 2.6980, note: "Malownicza, cicha wioska górska z kamienną zabudową.", time: 4, dist: 1.5, walkDist: 1.5, walkTime: 20, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrVgP_hHHY6TiyZicwGJPqeb_r_7NhmX2Cd1Q6_m6tMg&s=10" },
 
-      // LARGE SCALE STORES (UP TO 100 KM FROM OMS)
-      { id: "shop-carrefour-ceret", title: "Carrefour Market (Céret)", tag: "SKLEP", lat: 42.4932, lng: 2.7610, note: "Supermarket w Céret (13 km). Wygodny na codzienne zakupy świeżej żywności dla grupy.", time: 20, dist: 13 },
-      { id: "shop-inter-ceret", title: "Intermarché Contact (Céret)", tag: "SKLEP", lat: 42.4815, lng: 2.7390, note: "Mniejszy market blisko centrum Céret.", time: 22, dist: 14 },
-      { id: "shop-inter-boulou", title: "Intermarché Super (Le Boulou)", tag: "SKLEP", lat: 42.5283, lng: 2.8394, note: "Duży sklep w Le Boulou (13 km)[cite: 1]. Świetny wybór prowiantu.", time: 15, dist: 13 },
-      { id: "shop-auchan-perp", title: "Auchan Hypermarche (Perpignan)", tag: "SKLEP", lat: 42.6625, lng: 2.8858, note: "Ogromny hipermarket (25 km od Oms). Potężna strefa bezglutenowa i wegańska.", time: 25, dist: 25 },
-      { id: "shop-leclerc-perp", title: "E.Leclerc (Perpignan Nord)", tag: "SKLEP", lat: 42.7410, lng: 2.8915, note: "Wielki hipermarket na północy Perpignan (ok. 36 km). Bardzo konkurencyjne ceny.", time: 32, dist: 36 },
-      { id: "shop-jonquera-gran", title: "Gran Jonquera Outlet & Shopping (Hiszpania)", tag: "SKLEP", lat: 42.4168, lng: 2.8791, note: "Centrum handlowe tuż za granicą (35 km). Tanie zakupy, oliwy, sery, alkohole.", time: 35, dist: 35 },
-      { id: "shop-mercadona-fig", title: "Mercadona (Figueres - Hiszpania)", tag: "SKLEP", lat: 42.2712, lng: 2.9550, note: "Świetny hiszpański market (58 km). Tanie owoce morza, sery i artykuły bezglutenowe (Sin Gluten).", time: 50, dist: 58 },
+      // RESTORED PLACES FROM V3 DIRECTLY SPECIFIED BY USER
+      { id: "orig-lafranqui", title: "La Franqui", tag: "PLAŻA", lat: 42.9283, lng: 3.0378, note: "Jedno z najstarszych uzdrowisk morskich ze spektakularną szeroką plażą u stóp białych klifów Leucate.", time: 60, dist: 76, img: "https://zoomkite.com/wp-content/uploads/spot-de-kitesurf-de-la-franqui-a-leucate-aude-zoomkite.jpg" },
+      { id: "orig-pontprada", title: "Pont de Prada de Conflent", tag: "ATRAKCJA", lat: 42.6220, lng: 2.4260, note: "Most i malowniczy historyczny widok na rzekę Têt w miejscowości Prades.", time: 90, dist: 60, img: "https://s2.wklcdn.com/image_62/1879148/15355003/9547988.400x300.jpg" },
+      { id: "orig-sentier", title: "Sentier du Littoral Banyuls-Cerbère", tag: "PLAŻA", lat: 42.4647, lng: 3.1432, note: "Ścieżka brzegowa z zapierającymi dech zatokami, klifami i krystalicznie czystym morzem.", time: 70, dist: 55, img: "https://www.visorando.com/images/original/plage-de-peyrefite-visorando-122918.jpg" },
+      { id: "orig-canet", title: "Canet-en-Roussillon", tag: "MIASTO", lat: 42.7011, lng: 3.0281, note: "Duże kąpielisko nadmorskie z piaszczystą plażą, portem jachtowym i laguną.", time: 50, dist: 40, img: "https://www.gdzie-i-kiedy.pl/site/images/illustration/canet-en-roussillon_928.jpg" },
+      { id: "orig-fortlagarde", title: "Fort Lagarde", tag: "ZAMEK", lat: 42.4047, lng: 2.5028, note: "XVII-wieczna potężna cytadela obronna zaprojektowana przez Vaubana przy granicy.", time: 60, dist: 45, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuK6WWXwgtBC838m8VlB-UgBs2KDcn2F6ctc5uPMthcje6yHcr-fhMh1w&s=10" },
+      { id: "orig-vallter", title: "Vallter 2000", tag: "GÓRY", lat: 42.4214, lng: 2.2619, note: "Ośrodek wysokogórski i doskonała baza do letniego trekkingu w katalońskich Pirenejach.", time: 130, dist: 98, img: "https://www.lugaresdenieve.com/sites/default/files/vallter-2000-verano-dos.jpg" },
+      { id: "orig-nuria", title: "Nuria Lake (Vall de Núria)", tag: "JEZIORO", lat: 42.3975, lng: 2.1539, note: "Sanktuarium oraz cudowne jezioro w urokliwej dolinie dostępnej tylko koleją zębatą.", time: 180, dist: 130, img: "https://infotur.scene7.com/is/image/cta/costa-brava-girona_vall-de-nuria:1-1?wid=412&hei=412" },
+      { id: "orig-casteil", title: "Casteil", tag: "GÓRY", lat: 42.5311, lng: 2.3942, note: "Mała górska wieś – punkt startowy do legendarnego opactwa Saint-Martin du Canigou.", time: 100, dist: 72, img: "https://c8.alamy.com/comp/E2APKB/france-pyrenees-orientales-casteil-saint-martin-du-canigou-abbey-E2APKB.jpg" },
+      { id: "orig-tuluza", title: "Tuluza (Toulouse)", tag: "MIASTO", lat: 43.6047, lng: 1.4442, note: "Rozległa metropolia nad Garonną, nazywana 'Różowym Miastem' z racji koloru cegły kamienic.", time: 160, dist: 250, img: "https://bi.im-g.pl/im/c7/f6/1d/z31419847IER,Z-czego-znana-jest-Tuluza--agafapaperiapunta-iStoc.jpg" },
+      { id: "orig-narbonnaise", title: "Park Regionalny Narbonnaise", tag: "NATURA", lat: 43.1444, lng: 3.0189, note: "Dziki nadmorski park krajobrazowy lagun, wydm, mokradeł i winnic wapiennych.", time: 80, dist: 100, img: "https://static.cotedumidi.com/wp-content/uploads/2022/05/passadousrpeyriac-e1652180517294-1840x933.jpg" },
+      { id: "orig-vieillenouvelle", title: "Plage de la Vieille Nouvelle", tag: "PLAŻA", lat: 43.0289, lng: 3.0694, note: "Ogromna, dzika, całkowicie niezagospodarowana piaszczysta plaża – raj dla kitesurferów.", time: 80, dist: 88, img: "https://bord-de-mer.com/wp-content/uploads/2024/10/httpsoccitanietravel.comwp-contentuploads202406Plage-de-la-vieille-750x533-1.jpg" },
+      { id: "orig-collioure", title: "Collioure", tag: "MIASTO", lat: 42.5253, lng: 3.0825, note: "Perła Wybrzeża Vermilion. Malownicze miasteczko z zamkiem i słynnym kościołem nad wodą.", time: 50, dist: 42, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-XhRvua1PPXPvhcs2MFz9Jix_y3zF1wroybpln09wCV8w8y_3BKO-8S8&s=10" },
+      { id: "orig-macana", title: "Torre de la Macana (Wieża Massane)", tag: "GÓRY", lat: 42.4811, lng: 3.0264, note: "Punkt widokowy z widokiem na całe Wybrzeże i równinę Roussillon.", time: 60, dist: 45, img: "https://lh3.googleusercontent.com/XKqKNBxxwqil7cwTKkaKmjBMfP5usTc0hAxN4engEt_h4xPTPcxesP9XVGPMYBEQdYp9Qugkm4FMvms6TMZk6jc2-FCLqPEsRj4A7BCOdLWPc8HFJ_SEkM9PaZDg5_oK49d-o7_GA5g" },
 
-      // INDEPENDENT GAS STATIONS
-      { id: "gas-carrefour-ceret", title: "Stacja Paliw Carrefour (Céret)", tag: "STACJA", lat: 42.4925, lng: 2.7605, note: "Automatyczna stacja przy markecie w Céret. Dobre ceny.", time: 20, dist: 13 },
-      { id: "gas-inter-boulou", title: "Stacja Paliw Intermarché 24/7 (Le Boulou)", tag: "STACJA", lat: 42.5280, lng: 2.8390, note: "Stacja bezobsługowa w Le Boulou. Czynna całą dobę, akceptuje polskie karty.", time: 15, dist: 13 },
-      { id: "gas-total-boulou", title: "Stacja TotalEnergies (Le Boulou)", tag: "STACJA", lat: 42.5220, lng: 2.8335, note: "Klasyczna całodobowa stacja przy zjeździe z autostrady.", time: 16, dist: 14 },
-      { id: "gas-total-perp", title: "Stacja Total Access (Perpignan Południe)", tag: "STACJA", lat: 42.6650, lng: 2.8810, note: "Ekonomiczna stacja koncernu Total blisko hipermarketu Auchan.", time: 24, dist: 24 },
+      // LOGISTICS & GAS WITH PRE-BUILT GRAPHICS
+      { id: "shop-carrefour-ceret", title: "Carrefour Market (Céret)", tag: "SKLEP", lat: 42.4932, lng: 2.7610, note: "Supermarket w Céret (13 km). Wygodny na codzienne zakupy świeżej żywności dla grupy.", time: 20, dist: 13, img: "https://lh3.googleusercontent.com/p/AF1QipPMVHoECAsAeKqnNev3z4wNhhiVhhgini1bRjkg=s1600-w640" },
+      { id: "shop-auchan-perp", title: "Auchan Hypermarche (Perpignan)", tag: "SKLEP", lat: 42.6625, lng: 2.8858, note: "Ogromny hipermarket (25 km od Oms). Potężna strefa bezglutenowa.", time: 25, dist: 25, img: "https://static.actu.fr/uploads/2024/07/auchan-perpignan-ev-1-960x640.jpg" },
+      { id: "shop-jonquera-gran", title: "Gran Jonquera Outlet (Hiszpania)", tag: "SKLEP", lat: 42.4168, lng: 2.8791, note: "Olbrzymie centrum handlowe na granicy. Tanie zakupy spożywcze, regionalne oliwy, sery i alkohole.", time: 35, dist: 35, img: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1c/a5/58/5f/vista-en-detalle-desde.jpg?w=1200&h=-1&s=1" },
+      { id: "gas-inter-boulou", title: "Stacja Paliw Intermarché 24/7 (Le Boulou)", tag: "STACJA", lat: 42.5280, lng: 2.8390, note: "Stacja bezobsługowa w Le Boulou. Czynna całą dobę, akceptuje polskie karty.", time: 15, dist: 13, img: "https://static.wiadomoscihandlowe.pl/images/2023/09/29/o_503750_1280.webp" },
 
-      // DINING STOPS (>4.5★) WITH MIXED DIETS
-      { id: "rest-orms-relais", title: "Le Relais de l'Orme (Oms) (>4.5★)", tag: "RESTAURACJA", lat: 42.5429, lng: 2.6978, note: "Świetne steki mięsne, potrawy regionalne oraz elastyczność szefa pod kątem wege i dań bezglutenowych[cite: 1].", time: 4, dist: 1.5, veg: true, gf: true, meat: true },
-      { id: "rest-ceret-printemps", title: "Café de France (Céret) (>4.5★)", tag: "RESTAURACJA", lat: 42.4841, lng: 2.7502, note: "Klasyka pod platanami w Céret. Steki, sałatki, dania naturalnie bezglutenowe.", time: 23, dist: 14, veg: true, gf: true, meat: true },
-      { id: "rest-ceret-atelier", title: "L'Atelier de Céret (>4.5★)", tag: "RESTAURACJA", lat: 42.4835, lng: 2.7495, note: "Wybitny lokal. Szef kuchni bez problemu projektuje potrawy dla bezglutenowców (GF) oraz wegetarian.", time: 20, dist: 14, veg: true, gf: true, meat: true },
-      { id: "rest-perpignan-via", title: "Via Del Vi (Perpignan) (>4.5★)", tag: "RESTAURACJA", lat: 42.6961, lng: 2.8932, note: "Nowoczesny bar tapas. Świetna selekcja mięs, ryb oraz dań warzywnych na ciepło.", time: 38, dist: 29, veg: true, gf: true, meat: true },
-      { id: "rest-collioure-treille", title: "Under the Trellis (Collioure) (>4.5★)", tag: "RESTAURACJA", lat: 42.5262, lng: 3.0840, note: "Znakomite, świeże owoce morza, steki z grilla oraz wegetariańskie przekąski w urokliwej lokalizacji.", time: 45, dist: 39, veg: true, gf: true, meat: true }
+      // DINING STOPS
+      { id: "rest-orms-relais", title: "Le Relais de l'Orme (Oms) (>4.5★)", tag: "RESTAURACJA", lat: 42.5429, lng: 2.6978, note: "Świetne steki mięsne, potrawy regionalne oraz wege/bezglutenowe.", time: 4, dist: 1.5, veg: true, gf: true, meat: true, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-Dwr-iN2rnxm9tE1xnF46V488hvsXUKYJNpiwNgEzTQM0BQZ2q7GsEig&s=10" },
+      { id: "rest-ceret-atelier", title: "L'Atelier de Céret (>4.5★)", tag: "RESTAURACJA", lat: 42.4835, lng: 2.7495, note: "Wybitny lokal. Szef kuchni bez problemu projektuje potrawy dla bezglutenowców (GF) oraz wegetarian.", time: 20, dist: 14, veg: true, gf: true, meat: true, img: "https://www.myboulange.fr/s3/800/google/18177.jpeg" }
     ];
 
     const tagConfig = {
       'APARTAMENT': { color: '#ef4444', icon: 'fa-house-user', label: 'Dom' },
       'GÓRY': { color: '#10b981', icon: 'fa-mountain', label: 'Trekking' },
-      'PLAŻA': { color: '#0ea5e9', icon: 'fa-umbrella-beach', label: 'Zatoczka' },
+      'PLAŻA': { color: '#0ea5e9', icon: 'fa-umbrella-beach', label: 'Zatoczka/Plaża' },
       'MIASTO': { color: '#6366f1', icon: 'fa-city', label: 'Miasteczko' },
       'ZAMEK': { color: '#b91c1c', icon: 'fa-fort-awesome', label: 'Zamek/Fort' },
       'JEZIORO': { color: '#06b6d4', icon: 'fa-water', label: 'Jezioro' },
@@ -308,8 +296,14 @@
     let activeDietFilters = { veg: false, gf: false };
     let selectedCategories = [];
     let maxDriveTime = 180;
+    let lastClickedPlaceId = null;
 
     window.onload = function() {
+      const cachedImages = JSON.parse(localStorage.getItem('trip_custom_images_v1') || '{}');
+      locations.forEach(loc => {
+        if (cachedImages[loc.id]) loc.img = cachedImages[loc.id];
+      });
+
       initMap();
       renderList();
       if (localStorage.getItem('dark_mode') === 'true') {
@@ -343,19 +337,30 @@
           iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
         });
 
+        const imgHtml = loc.img ? `<img src="${loc.img}" class="w-full h-28 object-cover rounded-xl mt-2.5 shadow-md border border-slate-200/60 dark:border-slate-800" alt="${loc.title}" onerror="this.src='https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=350&q=80';">` : `<div class="w-full h-24 bg-slate-100 dark:bg-slate-800 rounded-xl mt-2 flex items-center justify-center text-[11px] text-slate-400 font-medium">Brak zdjęcia. Otwórz 'Więcej opcji' na dole, by wkleić link!</div>`;
+
         const marker = L.marker([loc.lat, loc.lng], { icon: customIcon });
         marker.bindPopup(`
-          <div class="p-1 max-w-[220px]">
+          <div class="p-1 max-w-[230px]">
             <span class="text-[9px] uppercase font-extrabold tracking-wider" style="color: ${conf.color}">${conf.label}</span>
             <h4 class="font-black text-sm text-slate-900 dark:text-white leading-tight mt-0.5">${loc.title}</h4>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${loc.note}</p>
             <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-col text-[10px] gap-0.5">
               <span class="font-bold text-indigo-600 dark:text-indigo-400"><i class="fa-solid fa-car"></i> Autem: ${loc.time} min (${loc.dist} km)</span>
               ${loc.walkDist ? `<span class="font-bold text-amber-600 dark:text-amber-400"><i class="fa-solid fa-person-walking"></i> Pieszo: ${loc.walkTime} min (${loc.walkDist} km)</span>` : ''}
-              <a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" class="text-emerald-600 font-bold hover:underline mt-1 self-end">Nawiguj ➔</a>
+              <div class="flex justify-between items-center mt-1">
+                <a href="https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}" target="_blank" class="text-emerald-600 font-bold hover:underline">Nawiguj ➔</a>
+              </div>
             </div>
+            ${imgHtml}
           </div>
         `);
+
+        marker.on('click', () => {
+          lastClickedPlaceId = loc.id;
+          document.getElementById('custom-image-url-input').value = loc.img || '';
+        });
+
         markersLayer.addLayer(marker);
       });
     }
@@ -364,10 +369,9 @@
       const search = document.getElementById('search-input').value.toLowerCase();
       return locations.filter(loc => {
         if (loc.id === 'base-oms') return false;
-
         const matchesSearch = loc.title.toLowerCase().includes(search) || loc.note.toLowerCase().includes(search);
         const matchesCategory = selectedCategories.length === 0 ? true : selectedCategories.includes(loc.tag);
-        const matchesTime = (loc.id.includes('girona') || loc.id.includes('figueres') || loc.id.includes('jonquera')) ? true : loc.time <= maxDriveTime;
+        const matchesTime = (loc.id.includes('girona') || loc.id.includes('figueres') || loc.id.includes('jonquera') || loc.id.includes('tuluza')) ? true : loc.time <= maxDriveTime;
         
         let matchesDiet = true;
         if (activeDietFilters.veg && !loc.veg && loc.tag === 'RESTAURACJA') matchesDiet = false;
@@ -392,8 +396,10 @@
         const card = document.createElement('div');
         card.className = "p-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer flex items-start space-x-3 transition border-b border-slate-100 dark:border-slate-800 active:bg-slate-100";
         
-        card.onclick = () => {
-          map.setView([loc.lat, loc.lng], 13);
+        card.onclick = () => { 
+          map.setView([loc.lat, loc.lng], 13); 
+          lastClickedPlaceId = loc.id;
+          document.getElementById('custom-image-url-input').value = loc.img || '';
         };
 
         let driveLabel = `${loc.time} min`;
@@ -417,6 +423,26 @@
         `;
         container.appendChild(card);
       });
+    }
+
+    function saveCustomImage() {
+      if (!lastClickedPlaceId) {
+        showToast("Kliknij najpierw dowolne miejsce na liście lub mapie!", "warning");
+        return;
+      }
+      const inputUrl = document.getElementById('custom-image-url-input').value.trim();
+      const target = locations.find(l => l.id === lastClickedPlaceId);
+      
+      if (target) {
+        target.img = inputUrl;
+        
+        const cachedImages = JSON.parse(localStorage.getItem('trip_custom_images_v1') || '{}');
+        cachedImages[lastClickedPlaceId] = inputUrl;
+        localStorage.setItem('trip_custom_images_v1', JSON.stringify(cachedImages));
+        
+        filterPoints();
+        showToast("Podmieniono zdjęcie dla: " + target.title);
+      }
     }
 
     function centerOnBase() {
@@ -490,12 +516,14 @@
         tag: document.getElementById('new-tag').value,
         lat: parseFloat(document.getElementById('new-lat').value),
         lng: parseFloat(document.getElementById('new-lng').value),
-        note: "Własny punkt.", time: 30, dist: 20
+        note: "Własny punkt ekipy.", time: 30, dist: 20,
+        img: document.getElementById('new-img').value.trim()
       };
       locations.push(newLoc); filterPoints(); toggleAddModal();
+      showToast("Dodano Twój nowy punkt!");
     }
 
-    function showToast(msg) {
+    function showToast(msg, type = "success") {
       const toast = document.getElementById('toast'); document.getElementById('toast-text').innerText = msg;
       toast.classList.remove('opacity-0', 'translate-y-[-20px]'); toast.classList.add('opacity-100', 'translate-y-0');
       setTimeout(() => { toast.classList.remove('opacity-100', 'translate-y-0'); toast.classList.add('opacity-0', 'translate-y-[-20px]'); }, 3000);
