@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Planer Ekipy 2026 - Wersja ze Zdjęciami v11</title>
+  <title>Planer Ekipy 2026 - Wersja ze Zdjęciami v12</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -62,7 +62,7 @@
       </div>
       <div>
         <h1 class="text-base font-black tracking-tight leading-tight">Planer Grupowy - Album i Mapa</h1>
-        <p class="text-[11px] text-slate-400 font-medium">Kliknij punkt na mapie, by zobaczyć zdjęcie. Dodano brakujące lokalizacje z wersji v3!</p>
+        <p class="text-[11px] text-slate-400 font-medium">Kliknij punkt na mapie, by zobaczyć zdjęcie. Dodano kultowe restauracje i kawiarnie w Gironie!</p>
       </div>
     </div>
     
@@ -88,7 +88,7 @@
       <div class="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. La Franqui, Carrefour, zamek...)" class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
+          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. La Fabrica, Idle Hands, La Franqui...)" class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
         </div>
 
         <div class="space-y-1">
@@ -232,6 +232,11 @@
       { id: "rest-girona-federal", title: "Federal Café (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9848, lng: 2.8252, note: "Świetne burgery mięsne, potrawy roślinne oraz bezpieczne zamienniki bezglutenowe (GF).", time: 70, dist: 115, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=350&q=80" },
       { id: "rest-girona-alqueria", title: "L'Alquería (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9792, lng: 2.8191, note: "Słynna restauracja specjalizująca się w autentycznej paelli. Dania ryżowe naturalnie wolne od glutenu.", time: 72, dist: 114, veg: true, gf: true, meat: true, img: "https://cdn.corner.inc/place-photo/AXCi2Q4MVnIaprjJH3Wl9fPYI1weTy9HLGeHKAufHXT5OD4ZS9MAOgJedodbksbGndZEU7a8TV5Ej0s-fbIX_50s2Ude3MRod9oCc5a_MRXGIyRY1T0rnSQq-vPAmzdGKhMZj3wfWi0esxcM2IzjxcgGV061tyqpK380bX2PVs_YBQAIM9S-.jpeg" },
       
+      // NEW ADDED RESTAURANTS IN GIRONA
+      { id: "rest-girona-idlehands", title: "Idle Hands (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9829, lng: 2.8228, note: "Fantastyczna kawiarnia speciality ze świetnym menu brunchowym, opcjami wegetariańskimi (Wege) oraz bezglutenowymi słodkościami i daniami (GF). Mekka lokalnych kolarzy.", time: 71, dist: 114, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=350&q=80" },
+      { id: "rest-girona-horscategorie", title: "Hors Categorie (HC Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9861, lng: 2.8239, note: "Kultowe miejsce na mapie Girony łączące pasję kolarską z wybitnym jedzeniem. Serwują pożywne brunche, doskonałą kawę, potrawy roślinne oraz pozycje wolne od glutenu (GF).", time: 70, dist: 115, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=350&q=80" },
+      { id: "rest-girona-lafabrica", title: "La Fabrica (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9850, lng: 2.8262, note: "Pionierska kawiarnia speciality w sercu starego miasta. Słynie z epickich naleśników, tostów avocado, bogatej oferty wegetariańskiej oraz bardzo elastycznego podejścia do diety GF.", time: 72, dist: 114, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=350&q=80" },
+
       // RESTORED AND EXISTING TOURIST SITES WITH PICTURES
       { id: "orig-madeloc", title: "Madeloc Tower (Tour de Madeloc)", tag: "GÓRY", lat: 42.4802, lng: 3.0739, note: "Wieża z XIII wieku. Piękny widok 360° na morze i pasmo górskie. Trek ok. 4-5 km.", time: 60, dist: 50, img: "https://cdn.dev.iris-etourism.io/uploads/pyrenees_mediterranee_v3/sizes/b70/sortie-tour-de-madeloc-28-le-24-03-2016--800x520.webp" },
       { id: "orig-salses", title: "Salses-le-Château", tag: "ZAMEK", lat: 42.8398, lng: 2.9184, note: "Monumentalna hiszpańska twierdza militarna na pograniczu z przełomu XV/XVI w.", time: 50, dist: 44, img: "https://www.forteresse-salses.fr/var/cmn_inter/storage/images/_aliases/homepage_banner_webp/1/8/8/2/120552881-3-fre-FR/8db7089d0f3d-PH.BERTHE-02-002-Salses-nouveai-visuel.webp.webp" },
