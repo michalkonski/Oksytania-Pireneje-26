@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Planer Ekipy 2026 - Wersja ze Zdjęciami v13</title>
+  <title>Planer Ekipy 2026 - Wersja ze Zdjęciami v14</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -62,7 +62,7 @@
       </div>
       <div>
         <h1 class="text-base font-black tracking-tight leading-tight">Planer Grupowy - Album i Mapa</h1>
-        <p class="text-[11px] text-slate-400 font-medium">Kliknij punkt na mapie, by zobaczyć zdjęcie. Dodano stację górską i wyciąg w Les Angles!</p>
+        <p class="text-[11px] text-slate-400 font-medium">Kliknij punkt na mapie, by zobaczyć zdjęcie. Dodano wyciągi Pyrénées 2000 oraz Airelles Express!</p>
       </div>
     </div>
     
@@ -88,7 +88,7 @@
       <div class="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. Les Angles, La Fabrica, La Franqui...)" class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
+          <input type="text" id="search-input" oninput="filterPoints()" placeholder="Szukaj (np. Airelles, Pyrénées 2000, Les Angles...)" class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 shadow-sm">
         </div>
 
         <div class="space-y-1">
@@ -238,7 +238,10 @@
       { id: "rest-girona-lafabrica", title: "La Fabrica (Girona) (>4.5★)", tag: "RESTAURACJA", lat: 41.9850, lng: 2.8262, note: "Pionierska kawiarnia speciality w sercu starego miasta. Słynie z epickich naleśników, tostów avocado, bogatej oferty wegetariańskiej oraz bardzo elastycznego podejścia do diety GF.", time: 72, dist: 114, veg: true, gf: true, meat: true, img: "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=350&q=80" },
 
       // RESTORED AND EXISTING TOURIST SITES WITH PICTURES
-      { id: "orig-lesangles", title: "Les Angles (Stacja Górka i Wyciąg)", tag: "GÓRY", lat: 42.5739, lng: 2.0722, note: "Kurort całoroczny u stóp Pirenejów. Znajduje się tu stacja kolejki gondolowej Télécabine Les Pèlerins – doskonały punkt startowy na wysokogórskie panoramy i trekking wokół jezior Matemale.", time: 120, dist: 95, img: "https://images.unsplash.com/photo-1551524559-8af4e6624178?auto=format&fit=crop&w=350&q=80" },
+      { id: "orig-lesangles", title: "Les Angles (Stacja Górka i Wyciąg)", tag: "GÓRY", lat: 42.5739, lng: 2.0722, note: "Kurort całoroczny u stóp Pirenejów. Znajduje się tu stacja kolejki gondolowej Télécabine Les Pèlerins – doskonały punkt startowy na wysokogórskie panoramy i trekking wokół jezior Matemale.", time: 120, dist: 95, img: "https://docs.montagne-vacances.com/stations/source/65547.jpg" },
+      { id: "orig-pyrenees2000", title: "Bolquère Pyrénées 2000 (Wyciąg)", tag: "GÓRY", lat: 42.5042, lng: 2.0573, note: "Stacja narciarska i rekreacyjna połączona z kompleksem Font-Romeu. Świetne trasy trekkingowe i panoramy Pirenejów, łatwy dostęp do wyciągów krzesełkowych i tras biegowych w sezonie letnim.", time: 105, dist: 87, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSsXnNqMQjpPtv1Ht97sVPcMCFcR_LpewlzhNjwA3lFxQ&s" },
+      { id: "orig-airellesexpress", title: "Font-Romeu - Airelles Express (Gondola)", tag: "GÓRY", lat: 42.5034, lng: 2.0401, note: "Dolna stacja nowoczesnej gondoli Airelles Express w centrum Font-Romeu. W kilka minut wywozi na wysokość 1960 m do stacji Les Airelles – idealnego punktu startowego na łatwiejsze i trudniejsze szlaki górskie.", time: 110, dist: 89, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcREnQLcOmrsS5x9Von_ogqpztQodI_cjgpoiT5476QeWg&s=10" },
+      
       { id: "orig-madeloc", title: "Madeloc Tower (Tour de Madeloc)", tag: "GÓRY", lat: 42.4802, lng: 3.0739, note: "Wieża z XIII wieku. Piękny widok 360° na morze i pasmo górskie. Trek ok. 4-5 km.", time: 60, dist: 50, img: "https://cdn.dev.iris-etourism.io/uploads/pyrenees_mediterranee_v3/sizes/b70/sortie-tour-de-madeloc-28-le-24-03-2016--800x520.webp" },
       { id: "orig-salses", title: "Salses-le-Château", tag: "ZAMEK", lat: 42.8398, lng: 2.9184, note: "Monumentalna hiszpańska twierdza militarna na pograniczu z przełomu XV/XVI w.", time: 50, dist: 44, img: "https://www.forteresse-salses.fr/var/cmn_inter/storage/images/_aliases/homepage_banner_webp/1/8/8/2/120552881-3-fre-FR/8db7089d0f3d-PH.BERTHE-02-002-Salses-nouveai-visuel.webp.webp" },
       { id: "orig-stpaul", title: "Saint-Paul-de-Fenouillet", tag: "MIASTO", lat: 42.8087, lng: 2.4836, note: "Miasteczko u wrót wąwozu Galamus. Doskonałe na rafting i trekkingi.", time: 80, dist: 60, img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkz2RQ4E0CC7aQO6WNIHd7K03m4jtVnL82Qz0A46v35WJceP8IpTYlNRQ&s=10" },
@@ -377,7 +380,7 @@
         if (loc.id === 'base-oms') return false;
         const matchesSearch = loc.title.toLowerCase().includes(search) || loc.note.toLowerCase().includes(search);
         const matchesCategory = selectedCategories.length === 0 ? true : selectedCategories.includes(loc.tag);
-        const matchesTime = (loc.id.includes('girona') || loc.id.includes('figueres') || loc.id.includes('jonquera') || loc.id.includes('tuluza') || loc.id.includes('lesangles')) ? true : loc.time <= maxDriveTime;
+        const matchesTime = (loc.id.includes('girona') || loc.id.includes('figueres') || loc.id.includes('jonquera') || loc.id.includes('tuluza') || loc.id.includes('lesangles') || loc.id.includes('pyrenees2000') || loc.id.includes('airellesexpress')) ? true : loc.time <= maxDriveTime;
         
         let matchesDiet = true;
         if (activeDietFilters.veg && !loc.veg && loc.tag === 'RESTAURACJA') matchesDiet = false;
